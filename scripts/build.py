@@ -252,11 +252,14 @@ def waits_for_other_session(doc: pathlib.Path) -> bool:
 
 def kit_warnings(log: pathlib.Path) -> list[str]:
     """The kit's own warnings in a LaTeX log (e.g. a slide key missing from
-    its notes), each joined onto one line, without duplicates."""
+    its notes), each joined onto one line, without duplicates; and any label
+    or citation defined twice, which LaTeX reports but the PDF hides."""
     if not log.exists():
         return []
     found, open_, previous = [], False, ""
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        if twice := re.match(r"LaTeX Warning: Label `([^']*)' multiply defined", line):
+            found.append(f"label or citation {twice.group(1)} is defined twice")
         if line.startswith("Package coursekit Warning:"):
             found.append(line.removeprefix("Package coursekit Warning:").strip())
             open_ = True

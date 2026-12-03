@@ -637,12 +637,14 @@
 % long-form document in sessions.tex (\kitsession{ID}{path}); this document
 % reads the others' labels with xr. Numbers appear once those sessions have
 % been built (the build builds everything, so a second build settles them).
+% Labels only ([nocite]): another session's citations are its own, and
+% importing them would define a source twice when both sessions cite it.
 \ifkit@beamer\else
   \RequirePackage{xr}
   \newcommand\kitsession[2]{%
     \def\kit@tmpa{#1}%
     \ifx\kit@tmpa\kit@sid\else
-      \IfFileExists{#2.aux}{\externaldocument{#2}}{}%
+      \IfFileExists{#2.aux}{\externaldocument[][nocite]{#2}}{}%
     \fi}
   \AddToHook{begindocument/before}{%
     \ifkit@combined\else\ifx\kit@sid\@empty\else
