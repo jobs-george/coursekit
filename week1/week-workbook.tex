@@ -1,0 +1,37 @@
+% The Week 1 workbook: every session's notes or workbook, in timetable order,
+% in one PDF. Each session keeps its own numbering, so "Exercise 3" means the
+% same here as in the session's own PDF and slides. The build compiles this
+% after the sessions. To add a session: one \includesession line below.
+\documentclass[11pt,a4paper]{article}
+\usepackage{course}
+\combinedocument
+
+\title{\thismoduletitle\\[0.3em]
+  \large Week 1 workbook}
+\author{\courseauthor}
+\date{}
+
+\begin{document}
+\maketitle
+
+This workbook collects the long-form material of every Week~1
+session: lecture notes and lab workbooks, in timetable order. Each session
+starts on a new page with its ID (for example \mbox{D1-B1}: Day~1, Lab~1), and
+keeps its own numbering, so equation and exercise numbers match the session's
+slides. The lists at the end cover the whole week.
+
+% the contents list sessions only; each session opens with its own agenda
+\setcounter{tocdepth}{-1}
+\tableofcontents
+
+\includesession{day1-roots/d1-l1-root-finding}{notes}
+\includesession{day1-roots/d1-b1-root-finder}{workbook}
+
+\clearpage
+\printkeyequations
+\printexercises
+\printglossary
+\printnotation
+\printreadinglist
+
+\end{document}

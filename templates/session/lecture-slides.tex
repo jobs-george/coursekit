@@ -1,0 +1,43 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{coursekit}
+\usepackage{course}
+
+\input{session}
+\sessiontitles{Lecture}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{This session}
+  \blockagenda
+  \vfill
+  {\footnotesize\color{kitmuted}Each part of the session has one main kind of
+  learning. Its colour and name appear at the foot of every slide.}\par\smallskip
+  {\footnotesize\activitylegend}
+\end{frame}
+
+%%% each block
+% -------------------------------------------------------------------------
+\startblock{@BLOCK@}
+
+\begin{frame}{@SUMMARY@}
+  \placeholder{the slides for this block.}
+  \begin{exercise}{@KEY@}
+    \placeholder{the same exercise as in the notes, with the same key; or
+    delete it in both.}
+  \end{exercise}
+\end{frame}
+
+%%% end
+\begin{frame}{Summary}
+  \begin{checkpoint}[before you leave]
+    \placeholder{what students can now do; the same as in the notes.}
+  \end{checkpoint}
+\end{frame}
+
+\furtherreading
+
+\end{document}

@@ -1,0 +1,37 @@
+% coursekit Beamer theme: a quiet layout; colours come from the kit's theme.
+% The footline carries the current activity block, in its colour.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemecoursekit}[2026/12/03 v0.1]
+
+\RequirePackage{coursekit}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=kitaccent}
+\setbeamercolor{frametitle}{fg=kitaccent}
+\setbeamercolor{title}{fg=kitaccent}
+\setbeamercolor{normal text}{fg=black!85}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{itemize items}{\color{kitaccent}\textbullet}
+
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \vbox{%
+    \hbox to \paperwidth{{\color{\kitcurrentblockcolour}\vrule width \paperwidth height 2pt}}%
+    \vskip 3pt
+    \hbox to \paperwidth{%
+      \hspace{1em}{\sffamily\tiny\kitcurrentblocklabel}%
+      \hfill
+      {\sffamily\tiny\color{kitmuted}\insertshorttitle\enspace\insertframenumber/\inserttotalframenumber}%
+      \hspace{1em}}%
+    \vskip 4pt}}
+
+\setbeamertemplate{title page}{%
+  \vfill
+  {\usebeamercolor[fg]{title}\usebeamerfont{title}\Large\bfseries\inserttitle\par}
+  \medskip
+  {\color{kitmuted}\insertsubtitle\par}
+  \bigskip
+  {\small\insertauthor\par}
+  \vfill}
+
+\endinput

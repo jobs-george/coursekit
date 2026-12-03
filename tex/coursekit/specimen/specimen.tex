@@ -1,0 +1,363 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursekit}
+\loadreference   % the specimen's glossary and notation, from data/
+\input{blocks}   % its learning types and timed blocks (shared with slides.tex)
+
+\title{coursekit specimen\\[0.3em]
+  \large Every object, with the conventions it follows}
+\author{For authors: the visual reference and test for the kit}
+\date{}
+
+\begin{document}
+\maketitle
+
+This document shows each kind of object the kit provides, as it
+appears in notes and workbooks; \emph{slides.tex} beside it shows the same in
+slides. Rebuild it after any change to the kit and check that nothing has
+moved. The worked example throughout is steady heat conduction.
+
+\blockagenda
+
+{\footnotesize\color{kitmuted}Learning types:} {\footnotesize\activitylegend}
+
+\paragraph{Timed blocks.} A session is planned in timed blocks, each with one
+main learning type. The agenda above comes from \verb|\blockagenda|, with
+\verb|\activitylegend| for the types. A block's start is marked with
+\verb|\startblock{S-Q1}|: in notes, a marker line like the one below; in
+slides, the coloured footer. A type's swatch, inline, is
+\verb|\activityswatch{Practice}| (\activityswatch{Practice}), and
+\verb|\clearblock| ends the current block.
+
+% -------------------------------------------------------------------------
+\section{Units and numbers}
+\label{sec:units}
+\startblock{S-Q1}
+
+Every quantity with a unit is written with \texttt{siunitx}, so values, units
+and spacing are consistent and the unit follows the surrounding font.
+
+\begin{itemize}
+  \item A quantity: the wall loses \qty{18.0}{\watt\per\square\metre}.
+  \item A conductivity: \qty{0.72}{\watt\per\metre\per\kelvin}, written with
+    SI powers rather than a solidus.
+  \item A range: from \qtyrange{-5}{20}{\degreeCelsius}.
+  \item A product: a plate of \qtyproduct{100 x 100}{\milli\metre}.
+  \item A number without a unit: \num{1.25e-3}, and \num{0.0588}.
+  \item A unit on its own: temperatures in \unit{\kelvin} or \unit{\degreeCelsius}.
+\end{itemize}
+
+\term{fouriers-law} relates the \term{heat-flux} \sym{heat-flux} to the gradient
+of the temperature \sym{temperature}, through the conductivity
+\sym{conductivity}:
+\begin{keyequation}[Fourier's law]
+  \begin{equation}\keylabel{eq:fourier}
+    q = -k \frac{\mathrm{d}T}{\mathrm{d}x},
+    \qquad [q] = \symunit{heat-flux},\quad [k] = \symunit{conductivity}.
+  \end{equation}
+\end{keyequation}
+
+\paragraph{Labels} for table columns and plot axes use the SI convention
+\emph{quantity / unit}: \qlabel{T}{\kelvin}, \qlabel{x}{\milli\metre},
+\qlabel{k}{\watt\per\metre\per\kelvin}. A pure number has no unit:
+\qlabel{h}{}. Plots use the same convention (Figure~\ref{fig:profile}).
+
+% -------------------------------------------------------------------------
+\section{Tables}
+\label{sec:tables}
+
+Tables have horizontal rules only (\texttt{booktabs}), a numbered caption
+\emph{above}, and numbers aligned on the decimal point (\texttt{siunitx}'s
+\texttt{S} columns). Units go in the column heading, never in the cells.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Typical properties of some materials near room temperature
+    (indicative values).}
+  \label{tab:materials}
+  \begin{tabular}{l S[table-format=3.2] S[table-format=4.0] S[table-format=3.0]}
+    \toprule
+    Material & {\symlabel{conductivity}} & {\symlabel{density}} & {\symlabel{heat-capacity}} \\
+    \midrule
+    Copper          & 401    & 8933 & 385 \\
+    Aluminium       & 237    & 2702 & 903 \\
+    Stainless steel & 14.9   & 7900 & 477 \\
+    Common brick    & 0.72   & 1920 & 835 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tables of results are written by the Python script that computes them, so
+the numbers can't be mistyped. Table~\ref{tab:convergence} comes from
+\texttt{figures/convergence.py}, which also draws Figure~\ref{fig:pair}(b).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Error of the five-point stencil on a smooth field. Halving $h$
+    divides the error by four: second order.}
+  \label{tab:convergence}
+  \input{figures/convergence-table}
+\end{table}
+
+% -------------------------------------------------------------------------
+\section{Figures}
+\label{sec:figures}
+
+Figures have a numbered caption \emph{below}. Plots are made in Python with
+the kit's matplotlib style (\texttt{coursekit.mplstyle}): the same fonts as
+the text, quantity / unit axis labels, and series colours from a
+colour-blind-safe palette that differs from the learning-type colours.
+Include a plot at its natural size, so its text matches the body text; in a
+sub-figure, scale it to the sub-figure's width (a change of a few per cent).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics{figures/profile}
+  \caption{Steady temperature through a wall of \qty{50}{\milli\metre} of
+    insulation and \qty{100}{\milli\metre} of brick, from
+    \qty{20}{\degreeCelsius} inside to \qty{-5}{\degreeCelsius} outside.
+    The flux is \qty{18.0}{\watt\per\square\metre}
+    (Equation~\eqref{eq:fourier}), and the interface sits at
+    \qty{-2.5}{\degreeCelsius}.}
+  \label{fig:profile}
+\end{figure}
+
+\paragraph{Images} (photographs, screenshots, raster plots) are included the
+same way; Figure~\ref{fig:pair}(a) is a PNG. Diagrams from other drawing tools
+are exported as PDF and included like images.
+
+\paragraph{Side-by-side figures} use sub-figures, each with its own letter,
+so the text can refer to Figure~\ref{fig:pair}(a) or to
+Figure~\ref{fig:pair}(b) separately.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/field}
+    \caption{A temperature field (raster image).}
+    \label{fig:pair-field}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/convergence}
+    \caption{Error against grid spacing.}
+    \label{fig:pair-convergence}
+  \end{subfigure}
+  \caption{Two related plots side by side.}
+  \label{fig:pair}
+\end{figure}
+
+% -------------------------------------------------------------------------
+\section{Diagrams}
+\label{sec:diagrams}
+
+Diagrams are drawn in TikZ with the kit's shared styles (\texttt{kit/point},
+\texttt{kit/boundary}, \texttt{kit/arrow}, \texttt{kit/node} and others), each
+in its own file under \texttt{diagrams/}, so slides and notes use the same one.
+
+\begin{figure}[htbp]
+  \centering
+  \input{diagrams/stencil}
+  \caption{The five-point stencil at $(i, j)$: the point itself has weight
+    $4$ and each of its four neighbours $-1$ (times $1/h^2$). Open circles are
+    boundary points.}
+  \label{fig:stencil}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \input{diagrams/workflow}
+  \caption{A flow chart in the same styles: the steps of a computational
+    study.}
+  \label{fig:workflow}
+\end{figure}
+
+% -------------------------------------------------------------------------
+\section{Algorithms}
+\label{sec:algorithms}
+
+Pseudocode is set with \texttt{algpseudocode} in a panel like a code listing,
+numbered and captioned like a table, with numbered lines. It is not a float,
+so it stays where it is written.
+
+\begin{algorithm}[alg:jacobi]{Jacobi iteration for the five-point stencil}
+  \Require initial guess $T^{(0)}$, source $q$, tolerance $\varepsilon$, iteration limit $n_{\max}$
+  \State $n \gets 0$
+  \Repeat
+    \For{each interior point $(i, j)$}
+      \State $T^{(n+1)}_{i,j} \gets \tfrac{1}{4}\bigl(T^{(n)}_{i-1,j} + T^{(n)}_{i+1,j} + T^{(n)}_{i,j-1} + T^{(n)}_{i,j+1} + h^2 q_{i,j}/k\bigr)$
+    \EndFor
+    \State $r \gets \max_{i,j} \bigl|T^{(n+1)}_{i,j} - T^{(n)}_{i,j}\bigr|$
+    \State $n \gets n + 1$
+  \Until{$r < \varepsilon$ \textbf{or} $n = n_{\max}$}
+  \State \Return $T^{(n)}$
+\end{algorithm}
+
+Line~4 of Algorithm~\ref{alg:jacobi} is the update; it reads only old values,
+which is what makes Jacobi easy to parallelise.
+
+% -------------------------------------------------------------------------
+\section{Boxes}
+\label{sec:boxes}
+\startblock{S-Q2}
+
+Every box has the same shape in notes and slides: a title bar in the box's
+colour over a tinted body. Its colour and title say what it is for. The key
+equation (Section~\ref{sec:units}) and the definition from the glossary
+(Section~\ref{sec:reference}) are shown with their topics; the others are
+below.
+
+\begin{definition}{Thermal resistance}
+  A definition written in place, for a term that is not in the glossary: the
+  temperature difference across a layer per unit heat flux, $L/k$ for a layer
+  of thickness $L$.
+\end{definition}
+
+\begin{keypoint}[Layers add]
+  In a steady state the same flux crosses every layer, so their thermal
+  resistances add, like resistors in series.
+\end{keypoint}
+
+\begin{pitfall}[Mixed units]
+  Thicknesses in millimetres with a conductivity per metre give an answer a
+  thousand times too large. Convert first.
+\end{pitfall}
+
+\begin{checkpoint}[before you move on]
+  You can find the flux through a two-layer wall, and the temperature at the
+  interface.
+\end{checkpoint}
+
+\begin{goingfurther}[Contact resistance]
+  Real interfaces add a thin resistance of their own. How would it change
+  Figure~\ref{fig:profile}?
+\end{goingfurther}
+
+% -------------------------------------------------------------------------
+\section{Exercises and solutions}
+\label{sec:exercises}
+
+Exercises are numbered; the key names the exercise, and its solution can go
+straight after it or at the end. An optional exercise shows its tag, and an
+unnumbered one (\verb|exercise*|) suits a warm-up or a demonstration.
+
+\begin{exercise*}
+  Estimate, before calculating: does most of the temperature drop happen in
+  the insulation or in the brick?
+\end{exercise*}
+
+\begin{exercise}[optional]{specimen-optional}
+  Add a \qty{10}{\milli\metre} air gap, with
+  $k = \qty{0.026}{\watt\per\metre\per\kelvin}$, between the layers. Find the
+  new flux.
+\end{exercise}
+
+\begin{solution}{specimen-optional}
+  The gap adds \qty{0.38}{\square\metre\kelvin\per\watt} to the
+  \qty{1.39}{\square\metre\kelvin\per\watt} of the wall, so the flux falls
+  from \qty{18.0}{\watt\per\square\metre} to about
+  \qty{14.1}{\watt\per\square\metre}.
+\end{solution}
+
+% -------------------------------------------------------------------------
+\section{Code}
+\label{sec:code}
+
+Code from a file has a header comment naming the file and its listing number,
+and the file's own line numbers. Listing~\ref{lst:stencil} is part of the
+script behind Figure~\ref{fig:pair}(b) and Table~\ref{tab:convergence}.
+
+\codefile[language=Python, linerange={12-21}, label=lst:stencil]{figures/convergence.py}
+
+Short code written in place uses the \verb|code| environment: highlighted
+and line-numbered, but with no header and no listing number.
+
+\begin{code}[language=Python]
+flux = (T_inside - T_outside) / sum(L / k for L, k in layers)
+\end{code}
+
+Commands typed at a terminal, with what they print, use the \verb|terminal|
+environment, written as they appear on screen. A line starting with the
+prompt, \verb|$|, is a command, in the text colour; the other lines are its
+output, in grey. The prompt stands for any shell: bash on Linux, zsh on macOS,
+PowerShell on Windows.
+
+\begin{terminal}
+$ git clone https://example.org/heat-solver.git
+Cloning into 'heat-solver'...
+$ cd heat-solver
+$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+$ cmake --build build
+[100%] Built target solver
+\end{terminal}
+
+Where a command differs between systems, each form gets its own terminal,
+with a title:
+
+\begin{terminal}[Linux and macOS]
+$ source .venv/bin/activate
+\end{terminal}
+
+\begin{terminal}[Windows (PowerShell)]
+$ .venv\Scripts\Activate.ps1
+\end{terminal}
+
+A command in running text is set like code: \lstinline{git status}.
+
+% -------------------------------------------------------------------------
+\section{References and reading}
+\label{sec:references}
+
+Sources live once, in the shared BibTeX file, and are cited by key: the
+five-point stencil is derived in~\cite{leveque2007}. The reading list at the
+end, \verb|\furtherreading|, shows everything cited, plus any keys it is
+given.
+
+% -------------------------------------------------------------------------
+\section{Cross-references}
+
+Every numbered object can be referred to, and every reference is a link:
+Equation~\eqref{eq:fourier}, Table~\ref{tab:materials},
+Figure~\ref{fig:stencil}, Figure~\ref{fig:pair}(a),
+Algorithm~\ref{alg:jacobi} (line~4), Listing~\ref{lst:stencil}, and
+Section~\ref{sec:units}.
+
+% -------------------------------------------------------------------------
+\section{Glossary, notation and lists}
+\label{sec:reference}
+
+Terms and symbols are written once, in the project's data files,
+\texttt{data/glossary.toml} and \texttt{data/notation.toml}. Documents use
+them by key:
+\begin{itemize}
+  \item \verb|\term{heat-flux}| gives ``\term{heat-flux}'';
+  \item \verb|\sym{conductivity}| gives \sym{conductivity};
+  \item \verb|\symlabel{density}| gives the heading \symlabel{density}, unit included;
+  \item \verb|\definitionof{steady-state}| gives the definition box below.
+\end{itemize}
+Plots read the same notation file, so Figure~\ref{fig:profile}'s axes agree
+with the text.
+
+\definitionof{steady-state}
+
+\begin{exercise}{specimen-exercise}
+  The wall of Figure~\ref{fig:profile} is in a \term{steady-state}. Why is the
+  heat flux the same in both layers?
+\end{exercise}
+
+\begin{solution}{specimen-exercise}
+  In a steady state no heat accumulates anywhere, so whatever enters one layer
+  must leave it: the flux through each layer is the same.
+\end{solution}
+
+A document ends with lists of what it uses: key equations, exercises, terms
+and symbols, each sorted and linked.
+
+\printkeyequations
+\printexercises
+\printglossary
+\printnotation
+
+\furtherreading[mortonmayers2005]
+
+\end{document}

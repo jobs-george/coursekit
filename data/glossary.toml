@@ -1,0 +1,39 @@
+# Glossary: each defined term, written once. Documents use \term{key} in the
+# text and \definitionof{key} for the definition box; notes end with the terms
+# they use, and the handbook lists them all. Keys: letters, digits, hyphens.
+# Use literal strings ('...') so LaTeX needs no escaping. See the kit README.
+
+[root]
+term = 'root'
+definition = 'A value of x at which a function is zero: a solution of f(x) = 0.'
+introduced = 'D1-L1'
+
+[bracket]
+term = 'bracket'
+definition = 'An interval [a, b] on which a continuous function changes sign, and which therefore contains at least one root.'
+introduced = 'D1-L1'
+
+[order-of-convergence]
+term = 'order of convergence'
+definition = 'How fast an iteration closes in on its limit: of order p if each error is roughly a constant times the previous error to the power p.'
+introduced = 'D1-L1'
+
+[bisection]
+term = 'bisection'
+definition = 'A root-finding method that halves a bracket at each step, keeping the half in which the function changes sign.'
+introduced = 'D1-L1'
+
+[newtons-method]
+term = "Newton's method"
+definition = 'A root-finding method that follows the tangent line at the current approximation to where it crosses zero, and takes that point as the next approximation.'
+introduced = 'D1-L1'
+
+[simple-root]
+term = 'simple root'
+definition = 'A root at which the derivative of the function is not zero, so the graph crosses the axis at a slope.'
+introduced = 'D1-L1'
+
+[unit-test]
+term = 'unit test'
+definition = 'A short function that runs one piece of code on a case whose answer is known, and fails loudly if the result is wrong.'
+introduced = 'D1-B1'

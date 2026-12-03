@@ -1,0 +1,43 @@
+# The specimen's own notation: a small example of the data format.
+# A course keeps its notation in data/notation.toml at its root.
+
+[temperature]
+symbol = 'T'
+meaning = 'temperature'
+unit = '\degreeCelsius'
+plot_unit = '$^{\circ}$C'
+
+[position-x]
+symbol = 'x'
+meaning = 'position through the wall'
+unit = '\metre'
+plot_unit = 'm'
+
+[heat-flux]
+symbol = 'q'
+meaning = 'heat flux'
+unit = '\watt\per\square\metre'
+plot_unit = 'W m$^{-2}$'
+
+[conductivity]
+symbol = 'k'
+meaning = 'thermal conductivity'
+unit = '\watt\per\metre\per\kelvin'
+plot_unit = 'W m$^{-1}$ K$^{-1}$'
+
+[density]
+symbol = '\rho'
+meaning = 'density'
+unit = '\kilogram\per\cubic\metre'
+plot_unit = 'kg m$^{-3}$'
+
+[heat-capacity]
+symbol = 'c_p'
+meaning = 'specific heat capacity at constant pressure'
+unit = '\joule\per\kilogram\per\kelvin'
+plot_unit = 'J kg$^{-1}$ K$^{-1}$'
+
+[spacing]
+symbol = 'h'
+meaning = 'grid spacing (on the unit square)'
+unit = ''

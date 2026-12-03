@@ -1,0 +1,19 @@
+{
+    // LaTeX Workshop: build any document through scripts/build.py, so the kit,
+    // the generated glossary and notation, and the figures are always found;
+    // the PDF goes to build/, like a command-line build.
+    "latex-workshop.latex.tools": [
+        {
+            "name": "course-build",
+            "command": "python",
+            "args": ["%WORKSPACE_FOLDER%/scripts/build.py", "%DOC_EXT%"]
+        }
+    ],
+    "latex-workshop.latex.recipes": [
+        { "name": "Course build (scripts/build.py)", "tools": ["course-build"] }
+    ],
+    "latex-workshop.latex.recipe.default": "Course build (scripts/build.py)",
+    "latex-workshop.latex.outDir": "%WORKSPACE_FOLDER%/build/%RELATIVE_DIR%",
+    // The Python interpreter for running and linting code: the project's .venv.
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe"
+}

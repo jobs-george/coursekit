@@ -1,0 +1,327 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{course}
+
+% Example blocks: a made-up session, one block of each learning type.
+\input{blocks}
+
+\title{How to read these materials\\[0.3em]
+  \large A guide to the slides, notes and workbooks}
+\author{\courseauthor}
+\date{}
+
+\begin{document}
+\maketitle
+
+Every session in this course comes with the same kinds of material,
+marked up in the same way. This guide explains what each colour, box and label
+means, so that you can find your way around any of them.
+
+% -------------------------------------------------------------------------
+\section{What each session gives you}
+
+\begin{center}
+\begin{tabular}{@{}llp{0.5\linewidth}@{}}
+  \toprule
+  \textbf{Session} & \textbf{Slides} & \textbf{Long-form document}\\
+  \midrule
+  Lecture (1 hour)    & used in the lecture & \raggedright\emph{notes}: the same material in more detail, with exercises\tabularnewline
+  Lab (2 hours)       & a short briefing    & \raggedright\emph{workbook}: the exercises you work through\tabularnewline
+  Case study (2 hours) & a short briefing   & \raggedright\emph{workbook}\tabularnewline
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Session IDs.} Each session has an ID such as \textbf{D2-L1}: day~2,
+lecture~1. Labs use B (\textbf{D1-B1}) and case studies CS (\textbf{D3-CS1}).
+The ID appears on the title of every slide deck and document, and the course
+folders are named after it.
+
+\paragraph{Blocks.} Each session is planned in 15-minute \emph{blocks}, numbered
+Q1, Q2, \dots{} So \textbf{D2-L1-Q2} is the second quarter-hour of lecture D2-L1.
+The block ID is the same in the slides and in the notes or workbook, so you can
+always find the matching passage.
+
+% -------------------------------------------------------------------------
+\section{What kind of learning: the six colours}
+
+Each block has one main kind of learning activity. We use the six types of the
+ABC learning design framework, each with its own colour:
+
+\printactivitytypes
+
+The colour is always shown with the type's name, so you never need to tell
+the colours apart. Section~\ref{sec:where} shows where the colours appear, and
+Section~\ref{sec:examples} gives one example of each type.
+
+% -------------------------------------------------------------------------
+\section{The boxes}
+\label{sec:boxes}
+
+Important material is highlighted in boxes. Each kind of box has its own
+colour and title, and looks the same in slides and documents.
+
+\begin{keyequation}
+  A result to remember, and to use later. Key equations are numbered, so the
+  text can refer back to them.
+\end{keyequation}
+
+\begin{definition}{Term being defined}
+  The meaning of a term, stated precisely. Later material relies on it.
+\end{definition}
+
+\begin{keypoint}
+  An idea that the rest of the session builds on.
+\end{keypoint}
+
+\begin{pitfall}
+  A common mistake or misconception, and how to avoid it.
+\end{pitfall}
+
+\begin{checkpoint}
+  What you should be able to do, or have, at this point. If you can't yet, go
+  back before continuing.
+\end{checkpoint}
+
+\begin{exercise*}
+  Something for you to do. Exercises are numbered; some are marked
+  \emph{optional}, meaning they go beyond what the session needs.
+\end{exercise*}
+
+\begin{goingfurther}
+  Optional material for those who want more: a harder idea, a link to later
+  in the module, or a pointer to reading. You can skip it and still follow the
+  rest of the session.
+\end{goingfurther}
+
+Section~\ref{sec:examples} shows every box in use.
+
+\paragraph{Solutions.} Every exercise has a solution, and every workbook and
+set of notes includes them. They come either straight after the exercise, or
+together at the end, as in this guide (see
+\hyperref[sec:solutions]{Solutions}, page~\pageref{sec:solutions}). Each
+exercise links to its solution, and each solution links back. Try each
+exercise properly before you read its solution: checking your own answer is
+where most of the learning happens.
+
+\paragraph{Links.} Anything in blue is a link: exercise and section numbers,
+equation numbers, solutions and citations. Click to jump; your PDF viewer's
+\emph{back} command returns you.
+
+\paragraph{Code} is shown in a shaded panel. A comment line at the top names
+the file it comes from and the listing's number, and its line numbers are the file's own,
+so the text can point you to, say, line~9 of Listing~\ref{lst:tests}. Code is
+read directly from the files you work with, so it always matches them. To use
+the code, copy it from that file rather than from the PDF: copying from a PDF
+picks up the line numbers and can lose the indentation, which matters in
+Python. Listing~\ref{lst:function} is the first part of
+\lstinline{materials/hypotenuse.py}, used in the examples:
+
+\codefile[language=Python, linerange={1-3}, label=lst:function]{materials/hypotenuse.py}
+
+\paragraph{Commands} you type at a terminal are shown in a panel like code.
+Each command starts with \lstinline{$}, the prompt: type what follows it, not
+the \lstinline{$} itself, and press Enter. Lines without a prompt, in grey, are
+what the command prints, so you can check your own output against them:
+
+\begin{terminal}
+$ python --version
+Python 3.12.4
+\end{terminal}
+
+Unless the panel's title names a system, the same commands work on Linux,
+macOS and Windows. When they differ, there is a panel for each, such as
+\emph{Linux and macOS} and \emph{Windows (PowerShell)}: use the one for your
+computer.
+
+\paragraph{Further reading.} Slide decks end with a \emph{Further reading}
+slide, and notes and workbooks with a \emph{Further reading} section. Sources
+cited in the text, such as~\cite{laurillard2012}, are numbered and listed
+there, each with a note on what to read and why.
+
+% -------------------------------------------------------------------------
+\section{Figures, tables and units}
+\label{sec:figures}
+
+\paragraph{Numbered and linked.} Figures, tables, algorithms and code listings
+are numbered, and the text refers to them by number, as in
+Table~\ref{tab:triangles} or Figure~\ref{fig:hypotenuse}. Table captions sit
+above the table, figure captions below the figure. Side-by-side plots are
+lettered, as in ``Figure~3(b)''.
+
+\paragraph{Quantities and units.} Values are given in SI units, written the same
+way everywhere: \qty{18.0}{\watt\per\square\metre},
+\qty{0.72}{\watt\per\metre\per\kelvin}. A column heading or an axis label reads
+\emph{quantity / unit}: \qlabel{c}{\centi\metre} means ``the length $c$,
+measured in centimetres'', so the numbers below it are plain numbers of
+centimetres.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Three right-angled triangles.}
+  \label{tab:triangles}
+  \begin{tabular}{S[table-format=1.0] S[table-format=2.0] S[table-format=2.0]}
+    \toprule
+    {\qlabel{a}{\centi\metre}} & {\qlabel{b}{\centi\metre}} & {\qlabel{c}{\centi\metre}} \\
+    \midrule
+    3 & 4  & 5  \\
+    5 & 12 & 13 \\
+    6 & 8  & 10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics{figures/hypotenuse}
+  \caption{The hypotenuse $c$ as side $a$ grows, for two values of side $b$.
+    The marked point is the first triangle in Table~\ref{tab:triangles}.}
+  \label{fig:hypotenuse}
+\end{figure}
+
+\paragraph{Lists at the end.} Notes and workbooks end with reference lists:
+the \emph{key equations} and \emph{exercises}, with their numbers and pages; a
+\emph{glossary} of the terms used, with their definitions; and the
+\emph{notation}, each symbol with its meaning and SI unit. The numbers are the
+same in the slides and the notes, so ``Equation~(4)'' means the same equation
+in both. This guide ends with its own key equations and exercises.
+
+\paragraph{Colours in plots} only tell data series apart. They are not the
+learning-type colours of Section~\ref{sec:where}.
+
+% -------------------------------------------------------------------------
+\section{Where the colours appear}
+\label{sec:where}
+
+\paragraph{On slides,} the current block is shown at the foot of every slide: a
+thin bar in its colour, then its type and ID, for example
+\mbox{\activityswatch{Acquisition}\,\textbf{\sffamily\small Acquisition}\enspace{\color{kitmuted}\sffamily\small D0-L1-Q1}}.
+
+\paragraph{In notes and workbooks,} each block starts with a marker line giving
+its type, ID, length, and what it is about. Section~\ref{sec:examples} is made
+of six of them. Notes often go further than the lecture had time for, so in
+notes the markers are signposts, not a timetable.
+
+\paragraph{The session agenda.} Each deck and document begins by listing its
+blocks in order, with their colours. For the six examples in
+Section~\ref{sec:examples}:
+
+\blockagenda
+
+% -------------------------------------------------------------------------
+\section{One example of each type}
+\label{sec:examples}
+
+The examples follow one made-up topic, Pythagoras' theorem, from a short
+lecture (D0-L1) to a lab (D0-B1). They are not part of this course; they
+show what each type of learning looks like, and every box in use. They match
+the examples in the slides, with the same exercise numbers.
+
+\startblock{D0-L1-Q1}
+\emph{Lecture.} The lecturer states the theorem and shows why it
+holds. You follow, and note the result.
+
+\begin{keyequation}[Pythagoras' theorem]
+  For a right-angled triangle with hypotenuse $c$ (the side opposite the right
+  angle),
+  \begin{equation}
+    a^2 + b^2 = c^2. \keylabel{eq:pythagoras}
+  \end{equation}
+\end{keyequation}
+
+\startblock{D0-L1-Q2}
+\emph{Lecture.} In pairs, you explain your reasoning to each other,
+and challenge it.
+
+\begin{exercise}{discuss}
+  Why does the theorem need a right angle? Convince your partner, then swap.
+\end{exercise}
+
+\startblock{D0-B1-Q1}
+\emph{Lab.} You apply the result to worked problems, and check your
+answers.
+
+\begin{exercise}{practise}
+  A right-angled triangle has sides $3$ and $4$ either side of the right angle.
+  Use Equation~\eqref{eq:pythagoras} to find the third side.
+\end{exercise}
+
+\begin{exercise}[optional]{practise-more}
+  Find another right-angled triangle whose three sides are all whole numbers.
+\end{exercise}
+
+\begin{pitfall}
+  The theorem gives $c^2$, not $c$: remember the square root. And $c$ must be
+  the side opposite the right angle; using it as $a$ or $b$ gives a wrong
+  answer without any warning.
+\end{pitfall}
+
+\startblock{D0-B1-Q2}
+\emph{Lab.} As a group, you agree which test cases a function
+\lstinline{hypotenuse(a, b)} must pass. Roles rotate: one proposes, one checks,
+one records.
+
+\begin{checkpoint}[what you have at the end]
+  One shared list of test cases, with a reason for each.
+\end{checkpoint}
+
+\startblock{D0-B1-Q3}
+\emph{Lab.} You explore a question whose answer you are not given, and
+explain what you find. Exercise~\ref{ex:investigate} is a natural sequel to
+Exercise~\ref{ex:discuss}.
+
+\begin{exercise}{investigate}
+  For triangles \emph{without} a right angle, is $a^2 + b^2$ bigger or smaller
+  than $c^2$? Try several, and find the pattern.
+\end{exercise}
+
+\startblock{D0-B1-Q4}
+\emph{Lab.} You write \lstinline{hypotenuse(a, b)}, make it pass your
+group's tests, and commit it. Listing~\ref{lst:tests} shows the group's tests,
+each with its reason; line~9, for example, checks that the order of the sides
+does not matter.
+
+\codefile[language=Python, linerange={6-11}, label=lst:tests]{materials/hypotenuse.py}
+
+\begin{checkpoint}[what you have at the end]
+  A committed function, with passing tests.
+\end{checkpoint}
+
+\begin{goingfurther}
+  Squaring very large or very small sides can overflow or underflow, even when
+  the answer itself is representable. Python's \lstinline{math.hypot} avoids
+  this: how might it work?
+\end{goingfurther}
+
+% -------------------------------------------------------------------------
+\section*{Solutions}
+\phantomsection\label{sec:solutions}
+
+\begin{solution}{discuss}
+  A good answer notes that the theorem is proved using the right angle, for
+  example by fitting four copies of the triangle into a square. Without the
+  right angle, the pieces no longer fit, and the relationship fails, as
+  Exercise~\ref{ex:investigate} shows.
+\end{solution}
+
+\begin{solution}{practise}
+  $c^2 = 3^2 + 4^2 = 25$, so $c = 5$.
+\end{solution}
+
+\begin{solution}{practise-more}
+  For example $5, 12, 13$ (since $25 + 144 = 169$), or $6, 8, 10$, which is
+  $3, 4, 5$ doubled.
+\end{solution}
+
+\begin{solution}{investigate}
+  If the angle opposite $c$ is smaller than a right angle, $a^2 + b^2 > c^2$;
+  if it is larger, $a^2 + b^2 < c^2$. The cosine rule,
+  $c^2 = a^2 + b^2 - 2ab\cos C$, explains both, and reduces to
+  Equation~\eqref{eq:pythagoras} when $C$ is a right angle.
+\end{solution}
+
+\printkeyequations
+\printexercises
+
+\furtherreading[youngperovic2016]
+
+\end{document}

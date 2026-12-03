@@ -1,0 +1,165 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{coursekit}
+\companiondocument{guide}   % take equation and exercise numbers from guide.tex
+\usepackage{course}
+
+\input{blocks}
+
+\title{How to read these materials}
+\subtitle{A guide to the slides, notes and workbooks}
+\author{\courseauthor}
+\date{}
+
+% The made-up session each example comes from.
+\newcommand\examplefrom[2]{%
+  {\small\color{kitmuted}Example:\enspace
+   \textbf{\color{black!85}#1}\enspace\textperiodcentered\enspace #2}\par\medskip}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{Each session}
+  \begin{itemize}
+    \item \textbf{Lecture:} slides, plus \emph{notes} with more detail and exercises.
+    \item \textbf{Lab or case study:} short slides, plus a \emph{workbook}.
+    \item IDs: \textbf{D2-L1} is day 2, lecture 1; labs are B, case studies CS.
+    \item Each session runs in 15-minute blocks: \textbf{D2-L1-Q2} is its second.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What kind of learning: six colours}
+  \begin{tabular}{@{}l@{\hspace{0.6em}}ll@{}}
+    \activityswatch{Acquisition}   & \textbf{Acquisition}   & taking in ideas\\
+    \activityswatch{Discussion}    & \textbf{Discussion}    & putting ideas into words, responding to others\\
+    \activityswatch{Practice}      & \textbf{Practice}      & applying what you learned, with feedback\\
+    \activityswatch{Collaboration} & \textbf{Collaboration} & working together on something shared\\
+    \activityswatch{Investigation} & \textbf{Investigation} & exploring and questioning for yourself\\
+    \activityswatch{Production}    & \textbf{Production}    & making something that shows what you learned\\
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{The boxes}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keyequation}\centering a result to remember\end{keyequation}
+      \begin{definition}{Term}a precise meaning\end{definition}
+      \begin{keypoint}an idea to build on\end{keypoint}
+      \begin{pitfall}a common mistake\end{pitfall}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{checkpoint}what you should be able to do, or have, now\end{checkpoint}
+      \begin{exercise*}something to do, numbered; some are marked \emph{optional}\end{exercise*}
+      \begin{goingfurther}optional material, for those who want more\end{goingfurther}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Figures, tables and units}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}
+        \item Figures, tables and listings are numbered; click a reference to jump.
+        \item Units are SI: \qty{0.72}{\watt\per\metre\per\kelvin}.
+        \item \qlabel{c}{\centi\metre} means ``$c$, in centimetres''.
+        \item Plot colours only tell data series apart.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{figure}
+        \centering
+        \includegraphics[height=0.5\textheight]{figures/hypotenuse}
+        \caption{The hypotenuse $c$ against side $a$.}
+      \end{figure}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Reading the foot of the slide}
+  The bar and label at the foot of each slide show the current block: its
+  type, in colour and in words, and its ID.
+  \medskip
+  \begin{itemize}
+    \item The same ID marks the matching passage in the notes or workbook.
+    \item The colour changes when the kind of activity changes.
+  \end{itemize}
+  \vfill
+  {\small\color{kitmuted}The next six slides show one example of each type,
+  from a made-up session on Pythagoras' theorem. Watch the foot of each slide.}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D0-L1-Q1}
+\begin{frame}{Acquisition: taking in ideas}
+  \examplefrom{D0-L1-Q1}{lecture}
+  The lecturer states the theorem and shows why it holds. You follow, and
+  note the result.
+  \begin{keyequation}[Pythagoras' theorem]
+    \begin{equation}\keylabel{eq:pythagoras} a^2 + b^2 = c^2 \quad\text{($c$ is the side opposite the right angle)} \end{equation}
+  \end{keyequation}
+\end{frame}
+
+\startblock{D0-L1-Q2}
+\begin{frame}{Discussion: putting ideas into words}
+  \examplefrom{D0-L1-Q2}{lecture}
+  In pairs, you explain your reasoning to each other, and challenge it.
+  \begin{exercise}{discuss}
+    Why does the theorem need a right angle? Convince your partner, then
+    swap.
+  \end{exercise}
+\end{frame}
+
+\startblock{D0-B1-Q1}
+\begin{frame}{Practice: applying what you learned}
+  \examplefrom{D0-B1-Q1}{lab}
+  You apply the result to a worked problem, and check your answer.
+  \begin{exercise}{practise}
+    A right-angled triangle has sides $3$ and $4$ either side of the right
+    angle. How long is the third side?
+  \end{exercise}
+  \begin{exercise}[optional]{practise-more}
+    Find another right-angled triangle whose three sides are all whole numbers.
+  \end{exercise}
+\end{frame}
+
+\startblock{D0-B1-Q2}
+\begin{frame}{Collaboration: working together on something shared}
+  \examplefrom{D0-B1-Q2}{lab}
+  As a group, you agree which test cases a function \texttt{hypotenuse(a, b)}
+  must pass. Roles rotate: one proposes, one checks, one records.
+  \begin{checkpoint}[what you have at the end]
+    One shared list of test cases, with a reason for each.
+  \end{checkpoint}
+\end{frame}
+
+\startblock{D0-B1-Q3}
+\begin{frame}{Investigation: finding out for yourself}
+  \examplefrom{D0-B1-Q3}{lab}
+  You explore a question whose answer you are not given, and explain what you
+  find.
+  \begin{exercise}{investigate}
+    For triangles \emph{without} a right angle, is $a^2 + b^2$ bigger or
+    smaller than $c^2$? Try several, and find the pattern.
+  \end{exercise}
+\end{frame}
+
+\startblock{D0-B1-Q4}
+\begin{frame}{Production: making something that shows what you learned}
+  \examplefrom{D0-B1-Q4}{lab}
+  You write \texttt{hypotenuse(a, b)}, make it pass your group's tests, and
+  commit it.
+  \begin{checkpoint}[what you have at the end]
+    A committed function, with passing tests.
+  \end{checkpoint}
+  \begin{goingfurther}
+    Squaring very large or very small sides can overflow or underflow, even
+    when the answer itself is representable. Python's \texttt{math.hypot}
+    avoids this: how might it work?
+  \end{goingfurther}
+\end{frame}
+
+\furtherreading[laurillard2012,youngperovic2016]
+
+\end{document}

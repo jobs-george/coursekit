@@ -1,0 +1,7 @@
+# C++ formatting for course code. Run everything with: python scripts/lint.py [--fix]
+# Google style, with 4-space indents to match the Python, and 80 columns so
+# listings fit in the notes without wrapping.
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 80
+AccessModifierOffset: -4

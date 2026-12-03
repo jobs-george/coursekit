@@ -1,0 +1,3 @@
+* text=auto
+# git hooks are shell scripts: Unix line endings on every system
+githooks/* text eol=lf

@@ -1,0 +1,20 @@
+# Tool settings for the repository's Python (build scripts, figure scripts,
+# course materials). Run everything with: python scripts/lint.py [--fix]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+# Build outputs are generated; .scratch holds local source material.
+extend-exclude = ["build", ".scratch"]
+
+[tool.ruff.lint]
+# Ruff's defaults (pyflakes and the core pycodestyle errors) plus import order.
+extend-select = ["I"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint.isort]
+# Our own helper modules (on PYTHONPATH during the build), kept apart from
+# third-party imports.
+known-first-party = ["coursekit_plot", "coursekit_reference"]

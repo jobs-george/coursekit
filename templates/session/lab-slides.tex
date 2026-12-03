@@ -1,0 +1,45 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{coursekit}
+\usepackage{course}
+
+\input{session}
+\sessiontitles{@KIND@}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{This session}
+  \blockagenda
+  \vfill
+  {\footnotesize\color{kitmuted}Each part of the session has one main kind of
+  learning. Its colour and name appear at the foot of every slide.}\par\smallskip
+  {\footnotesize\activitylegend}
+\end{frame}
+
+%%% each block
+% -------------------------------------------------------------------------
+\startblock{@BLOCK@}
+
+\begin{frame}{@SUMMARY@}
+  \placeholder{what students do in this block, and where to find it in the
+  workbook.}
+  \begin{exercise}{@KEY@}
+    \placeholder{the workbook's exercise, with the same key; or delete it in
+    both.}
+  \end{exercise}
+\end{frame}
+
+%%% end
+\begin{frame}{Before you leave}
+  \begin{checkpoint}[before you leave]
+    \placeholder{what students have done and saved; the same as in the
+    workbook.}
+  \end{checkpoint}
+\end{frame}
+
+\furtherreading
+
+\end{document}

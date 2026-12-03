@@ -1,0 +1,40 @@
+# coursekit matplotlib style: plots that match the documents.
+# Used through coursekit_plot.py; see the kit README.
+
+# Fonts: Computer Modern, like the notes, including the maths.
+font.family: serif
+font.serif: cmr10
+mathtext.fontset: cm
+axes.formatter.use_mathtext: True
+font.size: 10
+axes.labelsize: 10
+axes.titlesize: 10
+legend.fontsize: 9
+xtick.labelsize: 9
+ytick.labelsize: 9
+
+# Lines and markers.
+lines.linewidth: 1.4
+lines.markersize: 4
+axes.linewidth: 0.6
+xtick.major.width: 0.6
+ytick.major.width: 0.6
+
+# Series colours: Paul Tol's "bright" palette, safe for colour-vision
+# deficiency, and deliberately different from the six learning-type colours,
+# so that plot colours are never read as activity types.
+axes.prop_cycle: cycler('color', ['4477AA', 'EE6677', '228833', 'CCBB44', '66CCEE', 'AA3377', 'BBBBBB'])
+
+# Quiet frame and grid.
+axes.spines.top: False
+axes.spines.right: False
+axes.grid: True
+grid.color: E5E7EB
+grid.linewidth: 0.5
+legend.frameon: False
+
+# Output: vector PDF with embedded TrueType fonts, cropped to the content.
+savefig.format: pdf
+savefig.bbox: tight
+savefig.pad_inches: 0.02
+pdf.fonttype: 42

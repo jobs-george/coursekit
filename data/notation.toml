@@ -1,0 +1,41 @@
+# Notation: each symbol, written once, with its meaning and SI unit.
+# Documents use \sym{key} (prints the symbol) and \symlabel{key} (a heading or
+# axis label "symbol / unit"); plots use symlabel("key") from coursekit_plot.
+# unit: siunitx, '' for a pure number. plot_unit: matplotlib text for plots.
+# Use literal strings ('...') so LaTeX needs no escaping. See the kit README.
+
+[iterate]
+symbol = 'x_n'
+meaning = 'the $n$-th approximation to the root'
+unit = ''
+introduced = 'D1-L1'
+
+[step]
+symbol = 'n'
+meaning = 'step (iteration) number'
+unit = ''
+introduced = 'D1-L1'
+
+[error]
+symbol = 'e_n'
+meaning = 'error of the $n$-th approximation, $|x_n - x^*|$'
+unit = ''
+introduced = 'D1-L1'
+
+[tolerance]
+symbol = '\varepsilon'
+meaning = 'tolerance: the largest error accepted'
+unit = ''
+introduced = 'D1-L1'
+
+[exact-root]
+symbol = 'x^*'
+meaning = 'the exact root, where $f(x^*) = 0$'
+unit = ''
+introduced = 'D1-L1'
+
+[bracket-ends]
+symbol = 'a, b'
+meaning = 'the ends of a bracket $[a, b]$'
+unit = ''
+introduced = 'D1-L1'

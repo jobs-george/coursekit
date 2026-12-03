@@ -1,0 +1,1225 @@
+% coursekit: semantic markup for lecture slides, notes and workbooks.
+% Institution-neutral. Works in Beamer and in article-like classes.
+% Packages: see README.md.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{coursekit}[2026/12/03 v0.1]
+
+% ---------------------------------------------------------------- options
+% The theme sets colours (and, for slides, the look). Default: plain.
+\def\kit@theme{plain}
+\DeclareOption*{\edef\kit@theme{\CurrentOption}}
+\ProcessOptions\relax
+
+\newif\ifkit@beamer
+\@ifclassloaded{beamer}{\kit@beamertrue}{\kit@beamerfalse}
+% Every conditional is declared here, before any \ifkit@beamer branch: TeX
+% skipping a branch must recognise each \if... inside it to match its \fi.
+\newif\ifkit@combined      % this document combines several sessions
+\newif\ifkit@companionread % slides: the companion notes' labels were read
+\newif\ifkit@any
+
+% ---------------------------------------------------------------- packages
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{listings}
+\ifkit@beamer\else
+  \RequirePackage{xcolor}
+  \RequirePackage{graphicx}
+  % 25 mm margins: a 160 mm text column on A4, wide enough for displayed
+  % equations, highlight boxes and 80-column code. Override with \geometry{...}.
+  \RequirePackage{geometry}
+  \geometry{margin=25mm}
+  % Paragraphs are separated by space, not indented. The parskip package also
+  % corrects the spacing that a plain \parskip upsets (lists, contents).
+  \RequirePackage{parskip}
+\fi
+% Boxes: one implementation for slides and notes, so they look identical;
+% in notes, long boxes break across pages.
+\RequirePackage{tcolorbox}
+\tcbuselibrary{breakable}
+% Tables, units, captions, pseudocode (see README for why each is here).
+\RequirePackage{booktabs}
+\RequirePackage{siunitx}
+\RequirePackage{caption}
+\RequirePackage{subcaption}
+\RequirePackage{algpseudocode}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\RequirePackage{coursekit-theme-\kit@theme}
+
+% ---------------------------------------------------------------- highlights
+% One environment per kind of thing, the same in both formats: a title bar in
+% the box's colour (white text) over a body tinted with that colour.
+\newcommand\kit@tint{8}   % body tint, in percent of the box colour
+\tcbset{
+  kit/box/.style={
+    colback=#1!\kit@tint, colbacktitle=#1, colframe=#1, coltitle=white,
+    fonttitle=\sffamily, boxrule=0pt, arc=1mm,
+    left=4pt, right=4pt, top=3pt, bottom=3pt, toptitle=2pt, bottomtitle=2pt,
+    before skip=\medskipamount, after skip=\medskipamount},
+}
+\ifkit@beamer
+  \tcbset{kit/format/.style={}}
+\else
+  \tcbset{kit/format/.style={breakable}}
+\fi
+% #1 colour, #2 title
+\newtcolorbox{kit@highlight}[2]{kit/box=#1, kit/format,
+  title={\hypersetup{linkcolor=white}#2}}
+
+% Beamer predefines some theorem-like environments; the kit's replace them.
+\ifkit@beamer
+  \@for\kit@env:={definition,solution}\do{%
+    \expandafter\let\csname\kit@env\endcsname\@undefined
+    \expandafter\let\csname end\kit@env\endcsname\@undefined}
+\fi
+
+% \begin{keyequation}[name] ... \end{keyequation}: the box is titled "Key
+% equation: name". Put a numbered equation inside, with \keylabel{eq:...}, so
+% slides show the notes' number. Notes list key equations at the end.
+\newcommand\kit@keytitle{}
+% A list (key equations, exercises) prints only once it has entries: an entry
+% records "this list is not empty" in the .aux, read back on the next run.
+\newcommand\kit@hasentries[1]{%
+  \if@filesw\protected@write\@auxout{}{\string\kit@has{#1}}\fi}
+\newcommand\kit@has[1]{\global\@namedef{kit@has@#1}{}}
+\newenvironment{keyequation}[1][]
+  {\def\kit@keytitle{#1}\edef\kit@eqbefore{\the\c@equation}%
+   \begin{kit@highlight}{kitkey}{Key equation\if\relax\detokenize{#1}\relax\else: #1\fi}}
+  {\end{kit@highlight}%
+   % listed only if a numbered equation was set inside (a box used just to
+   % show the style, with no equation, is not listed)
+   \ifkit@beamer\else\ifnum\c@equation>\kit@eqbefore\relax
+     \addcontentsline{lke}{kitkeyeq}{\protect\numberline{(\theequation)}%
+       \ifkit@combined\kit@sid\enspace\fi
+       \ifx\kit@keytitle\@empty key equation\else\kit@keytitle\fi}%
+     \kit@hasentries{lke}%
+   \fi\fi}
+\newenvironment{definition}[1]
+  {\begin{kit@highlight}{kitdefinition}{Definition: #1}}{\end{kit@highlight}}
+\newenvironment{keypoint}[1][Key point]
+  {\begin{kit@highlight}{kitpoint}{#1}}{\end{kit@highlight}}
+\newenvironment{pitfall}[1][Pitfall]
+  {\begin{kit@highlight}{kitpitfall}{#1}}{\end{kit@highlight}}
+% \begin{checkpoint}[before the lab]: titled "Checkpoint: before the lab".
+\newenvironment{checkpoint}[1][]
+  {\begin{kit@highlight}{kitcheck}{Checkpoint\if\relax\detokenize{#1}\relax\else: #1\fi}}
+  {\end{kit@highlight}}
+% Optional material for those who want more: a harder idea, a link ahead,
+% a pointer to reading. Not needed to follow the rest of the session.
+\newenvironment{goingfurther}[1][Going further]
+  {\begin{kit@highlight}{kitfurther}{#1}}{\end{kit@highlight}}
+
+% ---------------------------------------------------------------- exercises
+% \begin{exercise}[optional]{key} ... \end{exercise}
+%     numbered; links to its solution. The optional argument is a tag shown
+%     after the number, e.g. "Exercise 4 (optional)".
+% \begin{solution}{key} ... \end{solution}   links back to its exercise
+% Solutions are always built (no student/instructor variants). Where they
+% go is up to the author: straight after the exercise, or at the end.
+\newcounter{exercise}
+% The number shown: in slides, the companion notes' number for the same key
+% (see "numbers shared with the notes" below); otherwise this document's.
+\newcommand\kit@exnum[1]{%
+  \ifkit@beamer\@ifundefined{r@N-\kit@ns ex:#1}%
+    {\kit@missingincompanion{Exercise}{ex:#1}\theexercise}{\ref*{N-\kit@ns ex:#1}}%
+  \else\theexercise\fi}
+% In slides with a companion, a key the companion lacks would get a slide-only
+% number that disagrees with the notes: warn (the build reports it).
+\newcommand\kit@missingincompanion[2]{%
+  \ifkit@companionread
+    \PackageWarning{coursekit}{#1 `#2' is not in the companion document
+      (\kit@companion); numbered on the slides only}%
+  \fi}
+\newenvironment{exercise}[2][]{%
+  \refstepcounter{exercise}\label{ex:#2}%
+  \def\kit@tag{#1}%
+  \ifkit@beamer\else
+    % listed under its number, with the block it belongs to (if any)
+    \addcontentsline{lex}{kitexercise}{\protect\numberline{\theexercise}%
+      \ifx\kit@curid\@empty\else\kit@curid\fi
+      \ifx\kit@tag\@empty\else\ (#1)\fi}%
+    \kit@hasentries{lex}%
+  \fi
+  \begin{kit@highlight}{kitexercise}{Exercise~\kit@exnum{#2}
+    \ifx\kit@tag\@empty\else\ (#1)\fi
+    \ifkit@beamer\else\hfill
+      \footnotesize\hyperref[sol:#2]{solution, p.~\pageref*{sol:#2}}\fi}}%
+ {\end{kit@highlight}}
+% \begin{exercise*} ... \end{exercise*}   unnumbered, no solution: for
+% demonstrations and warm-ups, so that real exercises still start at 1.
+\newenvironment{exercise*}
+  {\begin{kit@highlight}{kitexercise}{Exercise}}{\end{kit@highlight}}
+\newenvironment{solution}[1]{%
+  \par\medskip\noindent
+  {\sffamily\small\bfseries\color{kitexercise}%
+   \phantomsection\label{sol:#1}Solution to
+   % in slides, the number the exercise shows: the companion notes' one
+   \hyperref[ex:#1]{Exercise~\ifkit@beamer\kit@exnum{#1}\else\ref*{ex:#1}\fi}}%
+  \par\nobreak\smallskip\@afterheading}%
+ {\par\medskip}
+
+% ---------------------------------------------------------------- code
+% \codefile[options]{path}  a listing read from a real file. It is numbered
+%                           ("Listing 2") and labelled with its path, so
+%                           readers know where to copy it from. Give
+%                           label=lst:name to refer to it: Listing~\ref{lst:name}.
+% \begin{code}[options] ... \end{code}  inline code, unnumbered (in Beamer, use
+%                           a [fragile] frame)
+%
+% Line numbers match the file: for an excerpt (linerange={6-11}) the first
+% number is set from the range, so "line 8" means line 8 of the file. The
+% text can say "Listing 2, line 8". Copying from a PDF picks the numbers up
+% and can lose indentation, so the path label points
+% readers to the real file. Switch numbers off with numbers=none.
+% The panel's geometry, shared by listings and the header line below.
+\newlength\kit@codemargin \setlength\kit@codemargin{14pt}  % left margin (room for numbers)
+\newlength\kit@codesep    \setlength\kit@codesep{6pt}      % rule to code
+\newlength\kit@coderule   \setlength\kit@coderule{0.4pt}   % the left rule
+\lstdefinestyle{kit}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{kitcodekeyword}\bfseries,
+  commentstyle=\color{kitcodecomment}\itshape,
+  stringstyle=\color{kitcodestring},
+  numbers=left, numberstyle=\tiny\color{kitmuted}, numbersep=6pt,
+  frame=leftline, rulecolor=\color{kitmuted}, framerule=\kit@coderule,
+  framesep=\kit@codesep, xleftmargin=\kit@codemargin,
+  backgroundcolor=\color{kitcodebg},
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  % straight quotes, so copied code and commands work (listings' upquote
+  % needs T1 fonts for "; the typewriter font prints " straight already)
+  literate={'}{\textquotesingle}1 {`}{\textasciigrave}1,
+  breaklines=true, tabsize=4,
+}
+\lstset{style=kit}
+% The header of a file listing: a line at the top of the shaded panel, styled
+% as a code comment, e.g. "# materials/hypotenuse.py · Listing 2" ("//" for
+% C-like languages). It is the listing's caption, not a line of code, so it is
+% not numbered and the line numbers still match the file. Captions stay out of
+% a list of listings (nolol) for now.
+\def\kit@cmt{\#}
+\lstset{captionpos=t, nolol=true, abovecaptionskip=0pt, belowcaptionskip=0pt}
+\newcommand\kit@codeheader[1]{%
+  {\setlength\fboxsep{0pt}%
+   \noindent\hspace*{\dimexpr\kit@codemargin-\kit@codesep-\kit@coderule\relax}%
+   {\color{kitmuted}\vrule width \kit@coderule}%
+   \colorbox{kitcodebg}{\parbox[b]{\dimexpr\linewidth-\kit@codemargin+\kit@codesep\relax}{%
+     \hspace*{\kit@codesep}\strut\ttfamily\footnotesize\itshape\color{kitcodecomment}%
+     #1}}}\par\nointerlineskip}
+\def\lst@makecaption#1#2{%
+  \kit@codeheader{\kit@cmt\ #2\enspace\textperiodcentered\enspace #1}}
+% a listing's title (an unnumbered header): the terminal's. Set at the start
+% of the document, after listings sets its own for the caption package.
+\AtBeginDocument{\def\lst@maketitle#1{\kit@codeheader{#1}}}
+\renewcommand\lstlistingname{Listing}
+\def\fnum@lstlisting{\lstlistingname~\thelstlisting}
+% \codefile: if the options give linerange={a-b}, start numbering at a.
+\ExplSyntaxOn
+\seq_new:N \l__kit_range_seq
+\tl_new:N \l__kit_first_tl
+\tl_new:N \l__kit_opts_tl
+\cs_generate_variant:Nn \regex_extract_once:nnNTF { nV }
+\cs_generate_variant:Nn \regex_match:nnTF { nV }
+\cs_new_protected:Npn \__kit_codefile:nn #1#2
+  {
+    % match on a string copy: braces in the options must not enter the regex
+    \tl_set:Ne \l__kit_opts_tl { \tl_to_str:n {#1} }
+    \regex_extract_once:nVNTF { linerange\s*=\s*\{?\s*(\d+) } \l__kit_opts_tl \l__kit_range_seq
+      { \tl_set:Ne \l__kit_first_tl { firstnumber = \seq_item:Nn \l__kit_range_seq {2} , } }
+      { \tl_clear:N \l__kit_first_tl }
+    % comment marker for the header: // for C-like languages, # otherwise
+    \regex_match:nVTF { language\s*=\s*\{?\s*(\[[^]]*\])?\s*(C|C\+\+|Java|JavaScript|Rust|Go)\b }
+      \l__kit_opts_tl
+      { \def \kit@cmt { // } }
+      { \def \kit@cmt { \# } }
+    \use:e
+      {
+        \exp_not:N \lstinputlisting
+          % label = {} first: listings would otherwise keep the previous
+          % listing's label and attach it to this one too
+          [ style = kit , label = {} , caption = { \exp_not:n { \detokenize {#2} } } ,
+            \exp_not:V \l__kit_first_tl \exp_not:n {#1} ]
+          % the file is read from the session's folder when sessions are
+          % combined (\kit@sessiondir); the header shows the path as written
+          { \exp_not:V \kit@sessiondir \exp_not:n {#2} }
+      }
+  }
+\NewDocumentCommand \codefile { O{} m } { \__kit_codefile:nn {#1} {#2} }
+\ExplSyntaxOff
+\lstnewenvironment{code}[1][]{\lstset{style=kit,#1}}{}
+% \begin{terminal}[Windows (PowerShell)] ... \end{terminal}: a command-line
+% session, written as it appears in a terminal. A line starting with "$ " is
+% a command, in the text colour; any other line is output, in muted colour, so
+% readers see what to type. The
+% prompt is generic, standing for bash (Linux), zsh (macOS) and PowerShell
+% (Windows) alike; where a command differs between them, give each form its
+% own terminal with a title. Commands in running text: \lstinline{git status}.
+% In slides, a frame with a terminal is [fragile], as for code.
+\lstdefinestyle{kitterminal}{style=kit, language={}, numbers=none,
+  basicstyle=\ttfamily\footnotesize\color{kitmuted},
+  moredelim=[l][\normalcolor]{\$\ }}
+\lstnewenvironment{terminal}[1][]
+  {\lstset{style=kitterminal}\if\relax\detokenize{#1}\relax\else\lstset{title={#1}}\fi}{}
+
+% ---------------------------------------------------------------- units
+% siunitx throughout: \qty{401}{\watt\per\metre\per\kelvin}, \num{1.2e-3},
+% \unit{\kelvin}. Units follow the surrounding font (sans on slides, serif in
+% notes), and use SI powers: W m^-1 K^-1.
+\sisetup{
+  mode = match, propagate-math-font = true, reset-math-version = false,
+  reset-text-family = false, reset-text-series = false, reset-text-shape = false,
+  text-family-to-math = true, text-series-to-math = true,
+  per-mode = power, separate-uncertainty = true,
+}
+% \qlabel{T}{\kelvin}: a quantity label for table headers and axes, in the SI
+% convention "quantity / unit" (T / K). Leave the unit empty for a pure number.
+\newcommand\qlabel[2]{%
+  \ensuremath{#1}\if\relax\detokenize{#2}\relax\else\,/\,\unit{#2}\fi}
+
+% ---------------------------------------------------------------- captions
+% One caption style for figures, tables and algorithms, in slides and notes:
+% "Figure 2." in bold sans, the text in the small body font. Table captions
+% go above the table; figure captions below the figure.
+\ifkit@beamer
+  \setbeamertemplate{caption}[numbered]
+\fi
+\captionsetup{font=small, labelfont={sf,bf,color=kitaccent}, labelsep=period,
+  justification=justified, singlelinecheck=true, skip=4pt}
+\captionsetup[table]{position=top}
+\captionsetup[sub]{font=small, labelfont={sf,bf,color=kitaccent}}
+
+% ---------------------------------------------------------------- algorithms
+% \begin{algorithm}[alg:label]{Title} \State ... \end{algorithm}
+% Pseudocode (algpseudocode) in a panel like a code listing, numbered and
+% captioned like a table ("Algorithm 1. Title"); lines are numbered.
+% Not a float, so it works the same on slides and in notes.
+\DeclareCaptionType{kitalgorithm}[Algorithm][List of algorithms]
+\newtcolorbox{kit@algbox}{colback=kitcodebg, colframe=kitmuted, boxrule=0pt,
+  leftrule=0.4pt, arc=0pt, left=6pt, right=6pt, top=2pt, bottom=2pt,
+  before skip=0pt, after skip=\medskipamount, kit/format}
+\newenvironment{algorithm}[2][]{%
+  \par\medskip
+  \captionsetup{type=kitalgorithm}%
+  \caption{#2}\if\relax\detokenize{#1}\relax\else\label{#1}\fi
+  \begin{kit@algbox}\small\begin{algorithmic}[1]}%
+ {\end{algorithmic}\end{kit@algbox}}
+
+% ---------------------------------------------------------------- diagrams
+% Shared TikZ styles, so diagrams look alike: grid lines, interior and
+% boundary points, a highlighted point, arrows, labels and flow-chart nodes.
+% Keep each diagram in its own file and \input it, so slides and notes use
+% the same one.
+\tikzset{
+  kit/grid/.style={kitmuted!50, line width=0.3pt},
+  kit/point/.style={circle, fill=kitaccent, inner sep=0pt, minimum size=4pt},
+  kit/boundary/.style={circle, draw=kitaccent, fill=white, line width=0.6pt,
+    inner sep=0pt, minimum size=4pt},
+  kit/highlight/.style={circle, fill=kitpitfall, inner sep=0pt, minimum size=6pt},
+  kit/arrow/.style={-{Stealth[length=2mm]}, kitaccent, line width=0.6pt},
+  kit/label/.style={font=\footnotesize, text=kitaccent},
+  kit/node/.style={draw=kitaccent, fill=kitaccent!8, rounded corners=1mm,
+    inner sep=4pt, font=\small\sffamily, align=center},
+}
+
+% ---------------------------------------------------------------- activity blocks
+% Timed blocks of a session, each with an activity type and colour.
+% The kit is generic: the course declares the types.
+%
+%   \defineactivitytype[description]{Practice}{colour}
+%   \defineblock{ID}{type}{minutes}{one-line summary}
+%   \startblock{ID}         marks where a block starts in a document
+%   \blockagenda            lists the session's blocks (an agenda)
+%   \activitylegend         lists the activity types and their colours
+%   \printactivitytypes     lists them with their descriptions
+\def\kit@typelist{}
+\newcommand\defineactivitytype[3][]{%
+  \expandafter\gdef\csname kit@type@#2\endcsname{#3}%
+  \expandafter\gdef\csname kit@typedesc@#2\endcsname{#1}%
+  \g@addto@macro\kit@typelist{\kit@dotype{#2}}}
+\newcommand\printactivitytypes{%
+  \def\kit@dotype##1{%
+    \kit@swatch{\kit@typecolour{##1}} & \textbf{##1}
+    & \raggedright\@nameuse{kit@typedesc@##1}\tabularnewline}%
+  \par\noindent
+  \begin{tabular}{@{}l@{\hspace{0.6em}}l p{\dimexpr\linewidth-10em\relax}@{}}
+    \kit@typelist
+  \end{tabular}\par}
+
+\def\kit@blocklist{}
+\newcommand\defineblock[4]{%
+  \@ifundefined{kit@type@#2}{\PackageError{coursekit}{Unknown activity type
+    `#2' for block #1}{Declare it with \string\defineactivitytype.}}{}%
+  \expandafter\gdef\csname kit@block@#1@type\endcsname{#2}%
+  \expandafter\gdef\csname kit@block@#1@min\endcsname{#3}%
+  \expandafter\gdef\csname kit@block@#1@text\endcsname{#4}%
+  \g@addto@macro\kit@blocklist{\kit@doblock{#1}}}
+
+\def\kit@curid{}\def\kit@curtype{}\def\kit@curcolour{kitmuted}
+\newcommand\kit@typecolour[1]{\csname kit@type@#1\endcsname}
+\newcommand\kit@swatch[1]{{\color{#1}\rule[-0.15ex]{0.75em}{1.5ex}}}
+
+\newcommand\startblock[1]{%
+  \@ifundefined{kit@block@#1@type}{\PackageError{coursekit}{Unknown block
+    `#1'}{A session's blocks come from the course data (\string\session); others are defined with \string\defineblock.}}{}%
+  \xdef\kit@curid{#1}%
+  \xdef\kit@curtype{\csname kit@block@#1@type\endcsname}%
+  \xdef\kit@curcolour{\kit@typecolour{\kit@curtype}}%
+  \ifkit@beamer\else\kit@blockmarker\fi}
+
+% \clearblock: no current block (slides: the footline goes back to neutral).
+% (Not \endblock: LaTeX reserves \end... names, and Beamer's block uses it.)
+\newcommand\clearblock{%
+  \gdef\kit@curid{}\gdef\kit@curtype{}\gdef\kit@curcolour{kitmuted}}
+
+% In notes and workbooks a block start is a marker line, with the type named
+% in words (colour is never the only signal).
+\newcommand\kit@blockmarker{%
+  \par\bigskip\noindent
+  \kit@swatch{\kit@curcolour}\hspace{0.5em}%
+  {\sffamily\small\color{\kit@curcolour}\textbf{\kit@curtype}}%
+  \hspace{0.5em}{\sffamily\footnotesize\color{kitmuted}%
+    \kit@curid\enspace\textperiodcentered\enspace
+    \csname kit@block@\kit@curid @min\endcsname\ min\enspace\textperiodcentered\enspace
+    \csname kit@block@\kit@curid @text\endcsname}%
+  \par\nobreak\vspace{0.2ex}%
+  {\color{\kit@curcolour}\hrule height 0.6pt}\par\nobreak\medskip}
+
+% For the slide footline: the current block, in its colour.
+\newcommand\kitcurrentblockcolour{\kit@curcolour}
+\newcommand\kitcurrentblocklabel{%
+  \ifx\kit@curid\@empty\else
+    \kit@swatch{\kit@curcolour}\enspace\textbf{\kit@curtype}%
+    \enspace{\color{kitmuted}\kit@curid}\fi}
+
+\newcommand\blockagenda{%
+  \par\noindent
+  \def\kit@doblock##1{%
+    \kit@swatch{\kit@typecolour{\csname kit@block@##1@type\endcsname}} &
+    \textbf{\csname kit@block@##1@type\endcsname} &
+    {\color{kitmuted}##1} &
+    \csname kit@block@##1@min\endcsname\,min &
+    \csname kit@block@##1@text\endcsname \\}%
+  {\small\begin{tabular}{@{}l@{\hspace{0.5em}}llr@{\hspace{1em}}p{\dimexpr\linewidth-19em\relax}@{}}
+    \kit@blocklist
+  \end{tabular}\par}}
+
+% \activityswatch{Practice}: the small coloured square for one type.
+\newcommand\activityswatch[1]{%
+  \@ifundefined{kit@type@#1}{\PackageError{coursekit}{Unknown activity type
+    `#1'}{Declare it with \string\defineactivitytype.}}{}%
+  \kit@swatch{\kit@typecolour{#1}}}
+
+\newcommand\activitylegend{%
+  \def\kit@dotype##1{%
+    \mbox{\kit@swatch{\kit@typecolour{##1}}\,##1}\hspace{1em plus 0.5em}}%
+  {\raggedright\kit@typelist\par}}
+
+% ---------------------------------------------------------------- glossary and notation
+% Entries are written once, in a project's data files (glossary.toml,
+% notation.toml). The build turns them into reference.tex (\kitdefterm and
+% \kitdefsym lines, sorted); \loadreference inputs it.
+%
+%   \term{key} / \term[shown text]{key}   a glossary term, in running text
+%   \definitionof{key}                    its definition box, text from the data
+%   \sym{key}                             a symbol (works in and out of maths)
+%   \symunit{key}  \symlabel{key}         its unit; a "symbol / unit" label
+%
+% Using an entry records it in the .aux, so the lists at the end of a
+% document show only what it uses; the starred forms list everything.
+\def\kit@termlist{}\def\kit@symlist{}
+\newcommand\kitdefterm[4]{%
+  \@namedef{kit@term@#1@name}{#2}\@namedef{kit@term@#1@def}{#3}%
+  \@namedef{kit@term@#1@intro}{#4}%
+  \g@addto@macro\kit@termlist{\kit@doterm{#1}}}
+\newcommand\kitdefsym[5]{%
+  \@namedef{kit@sym@#1@sym}{#2}\@namedef{kit@sym@#1@meaning}{#3}%
+  \@namedef{kit@sym@#1@unit}{#4}\@namedef{kit@sym@#1@intro}{#5}%
+  \g@addto@macro\kit@symlist{\kit@dosym{#1}}}
+\newcommand\loadreference[1][reference]{%
+  \InputIfFileExists{#1.tex}{}{\PackageWarningNoLine{coursekit}{No #1.tex
+    found: run scripts/build.py to generate the glossary and notation}}}
+
+% Recording use: written to the .aux, read back on the next run.
+\newcommand\kit@use[2]{%
+  \if@filesw\protected@write\@auxout{}{\string\kit@used{#1}{#2}}\fi}
+\newcommand\kit@used[2]{\global\@namedef{kit@used@#1@#2}{}}
+% Stop on an unknown key, saying which data file to add it to.
+\newcommand\kit@needterm[1]{\@ifundefined{kit@term@#1@name}%
+  {\PackageError{coursekit}{Unknown term `#1'}{Add it to glossary.toml, then rebuild.}}{}}
+\newcommand\kit@needsym[1]{\@ifundefined{kit@sym@#1@sym}%
+  {\PackageError{coursekit}{Unknown symbol `#1'}{Add it to notation.toml, then rebuild.}}{}}
+
+\NewDocumentCommand\term{o m}{%
+  \kit@needterm{#2}\kit@use{term}{#2}%
+  \IfValueTF{#1}{#1}{\@nameuse{kit@term@#2@name}}}
+\NewDocumentCommand\sym{m}{%
+  \kit@needsym{#1}\kit@use{sym}{#1}%
+  \ensuremath{\@nameuse{kit@sym@#1@sym}}}
+\ExplSyntaxOn
+\NewDocumentCommand\symunit{m}
+  {
+    \kit@needsym{#1} \kit@use{sym}{#1}
+    \tl_if_empty:cF { kit@sym@#1@unit } { \exp_args:Nv \unit { kit@sym@#1@unit } }
+  }
+\cs_new_protected:Npn \__kit_qlabel:nn #1#2 { \qlabel {#1} {#2} }
+\cs_generate_variant:Nn \__kit_qlabel:nn { vv }
+\NewDocumentCommand\symlabel{m}
+  {
+    \kit@needsym{#1} \kit@use{sym}{#1}
+    \__kit_qlabel:vv { kit@sym@#1@sym } { kit@sym@#1@unit }
+  }
+\ExplSyntaxOff
+% The definition box, with its text from the glossary; it is labelled, so the
+% glossary can say where a term is defined.
+\newcommand\definitionof[1]{%
+  \kit@needterm{#1}\kit@use{term}{#1}%
+  \begin{definition}{\@nameuse{kit@term@#1@name}}%
+    \ifkit@beamer\else
+      \phantomsection\label{kit:term:#1}%
+      % record where the term is defined (first definition wins), for the
+      % glossary, including in a combined document
+      \if@filesw\protected@write\@auxout{}%
+        {\string\kit@termat{#1}{\kit@ns kit:term:#1}{\kit@sid}}\fi
+    \fi
+    \@nameuse{kit@term@#1@def}%
+  \end{definition}}
+\newcommand\kit@termat[3]{\@ifundefined{kit@termlabel@#1}%
+  {\global\@namedef{kit@termlabel@#1}{#2}\global\@namedef{kit@termsession@#1}{#3}}{}}
+
+% ---------------------------------------------------------------- lists at the end
+% In notes and workbooks: \printkeyequations, \printexercises, \printglossary,
+% \printnotation (starred: every entry, e.g. for a handbook). A list with
+% nothing to show prints nothing.
+\ifkit@beamer\else
+  \newcommand*\l@kitkeyeq{\@dottedtocline{1}{0em}{2.8em}}
+  \newcommand*\l@kitexercise{\@dottedtocline{1}{0em}{2.3em}}
+  \newcommand\kit@listheading[1]{\section*{#1}}
+  \newcommand\printkeyequations{\@ifundefined{kit@has@lke}{}%
+    {\kit@listheading{Key equations}\@starttoc{lke}}}
+  \newcommand\printexercises{\@ifundefined{kit@has@lex}{}%
+    {\kit@listheading{Exercises}\@starttoc{lex}}}
+
+  % where a term is defined: a page here, or the session that introduces it,
+  % or nothing if neither is known
+  \newcommand\kit@termwhere[1]{%
+    \@ifundefined{kit@termlabel@#1}%
+      {\expandafter\ifx\csname kit@term@#1@intro\endcsname\@empty\else
+         \enspace{\footnotesize\color{kitmuted}(introduced in \@nameuse{kit@term@#1@intro})}\fi}%
+      {\enspace{\footnotesize\color{kitmuted}(defined
+        \ifkit@combined in \@nameuse{kit@termsession@#1}, \fi
+        on page~\edef\kit@tmp{\csname kit@termlabel@#1\endcsname}%
+        \expandafter\kit@origpageref\expandafter{\kit@tmp})}}}
+  \NewDocumentCommand\printglossary{s}{%
+    \kit@anyfalse
+    \def\kit@doterm##1{\IfBooleanTF{#1}{\kit@anytrue}%
+      {\@ifundefined{kit@used@term@##1}{}{\kit@anytrue}}}%
+    \kit@termlist
+    \ifkit@any
+      \kit@listheading{Glossary}%
+      \def\kit@doterm##1{\IfBooleanTF{#1}{\kit@termentry{##1}}%
+        {\@ifundefined{kit@used@term@##1}{}{\kit@termentry{##1}}}}%
+      \kit@termlist
+    \fi}
+  \newcommand\kit@termentry[1]{%
+    \par\noindent\hangindent=1.5em\hangafter=1
+    \textbf{\@nameuse{kit@term@#1@name}}\enspace\@nameuse{kit@term@#1@def}%
+    \kit@termwhere{#1}\par\smallskip}
+
+  \NewDocumentCommand\printnotation{s}{%
+    \def\kit@rows{}%
+    \def\kit@dosym##1{\IfBooleanTF{#1}{\kit@addrow{##1}}%
+      {\@ifundefined{kit@used@sym@##1}{}{\kit@addrow{##1}}}}%
+    \kit@symlist
+    \ifx\kit@rows\@empty\else
+      \kit@listheading{Notation}%
+      \begin{center}
+      \begin{tabular}{@{}l p{0.55\linewidth} l@{}}
+        \toprule
+        Symbol & Meaning & Unit\\
+        \midrule
+        \kit@rows
+        \bottomrule
+      \end{tabular}
+      \end{center}
+    \fi}
+  \newcommand\kit@addrow[1]{%
+    \edef\kit@tmp{\noexpand\kit@symrow{#1}}%
+    \expandafter\g@addto@macro\expandafter\kit@rows\expandafter{\kit@tmp}}
+  \newcommand\kit@symrow[1]{%
+    \ensuremath{\@nameuse{kit@sym@#1@sym}} & \@nameuse{kit@sym@#1@meaning} &
+    \expandafter\ifx\csname kit@sym@#1@unit\endcsname\@empty
+      {\color{kitmuted}--}\else\symunit{#1}\fi\\}
+\fi
+
+% ---------------------------------------------------------------- numbers shared with the notes
+% Slides show the numbers of their companion document (the notes, or the
+% workbook), so "Equation 4" and "Exercise 3" mean the same in both. The
+% build compiles the companion first; its labels are read with xr, prefixed N-.
+%   \keylabel{eq:name}   inside an equation: \label in notes; in slides, the
+%                        notes' number for the same label
+%   \companiondocument{guide}   in a slide preamble, if not notes or workbook
+\ifkit@beamer
+  \RequirePackage{xr}
+  \def\kit@companion{}
+  \newcommand\companiondocument[1]{\def\kit@companion{#1}}
+  \AddToHook{begindocument/before}{%
+    \ifx\kit@companion\@empty
+      \IfFileExists{notes.aux}{\def\kit@companion{notes}}%
+        {\IfFileExists{workbook.aux}{\def\kit@companion{workbook}}{}}%
+    \fi
+    \ifx\kit@companion\@empty\else
+      \IfFileExists{\kit@companion.aux}%
+        {\externaldocument[N-]{\kit@companion}\kit@companionreadtrue}{}%
+    \fi}
+  \newcommand\keylabel[1]{%
+    \@ifundefined{r@N-\kit@ns#1}%
+      {\kit@missingincompanion{Equation}{#1}\label{#1}}{\tag{\ref*{N-\kit@ns#1}}}}
+\else
+  \newcommand\companiondocument[1]{}
+  \newcommand\keylabel[1]{\label{#1}}
+\fi
+
+% ---------------------------------------------------------------- label namespaces
+% \labelnamespace{D1-L1} (the course's \session calls it): every label set
+% from then on is stored as D1-L1/<label>, and every reference without a "/"
+% looks in the same namespace. Authors write plain \label{eq:x}, \ref{eq:x}.
+% A reference with a "/" names another session: \ref{D1-L1/eq:bisection-bound}.
+% With no namespace (the guide, the specimen) labels are stored as written.
+% So sessions can be combined into one document without labels colliding.
+\def\kit@ns{}\def\kit@sid{}\def\kit@sessiondir{}
+\newcommand\labelnamespace[1]{\def\kit@ns{#1/}\def\kit@sid{#1}}
+% \kit@resolve{name}: \kit@tmpname is name if it has a "/" (\kit@abs = y),
+% else ns + name (\kit@abs = n). The name is expanded first, since kit code
+% builds names from macros (N-\kit@ns ex:...).
+\newcommand\kit@resolve[1]{%
+  \edef\kit@tmpa{#1}\expandafter\kit@resolvex\expandafter{\kit@tmpa}}
+\newcommand\kit@resolvex[1]{%
+  \in@{/}{#1}%
+  \ifin@\def\kit@tmpname{#1}\def\kit@abs{y}%
+  \else\edef\kit@tmpname{\kit@ns#1}\def\kit@abs{n}\fi}
+% Installed at the very end of the begin-document step: hyperref sets up its
+% own \ref there, and would otherwise replace these. Not in slides: Beamer has
+% its own \label and \ref, and a deck is never combined with another (its
+% links to the notes use the N- names, which include the namespace).
+\ifkit@beamer\else\AddToHook{begindocument/end}{%
+  % labels: the plain \label, and amsmath's label inside displays
+  \let\kit@origlabel\label
+  \def\label#1{\kit@origlabel{\kit@ns#1}}%
+  \@ifundefined{ltx@label}{}{%
+    \let\kit@origltxlabel\ltx@label
+    \def\ltx@label#1{\kit@origltxlabel{\kit@ns#1}}}%
+  % references: \ref, \pageref (and their starred, link-free forms), and
+  % \hyperref[label]{text}. \eqref goes through \ref.
+  % (copied with \NewCommandCopy: the kernel defines them with xparse, whose
+  % internals \let would share with the redefinitions)
+  \NewCommandCopy\kit@origref\ref
+  \NewCommandCopy\kit@origpageref\pageref
+  \NewCommandCopy\kit@orighyperref\hyperref
+  \RenewDocumentCommand\ref{s m}{\IfBooleanTF{#1}%
+    {\kit@ref\kit@origref{*}{#2}}{\kit@ref\kit@origref{}{#2}}}%
+  \RenewDocumentCommand\pageref{s m}{\IfBooleanTF{#1}%
+    {\kit@ref\kit@origpageref{*}{#2}}{\kit@ref\kit@origpageref{}{#2}}}%
+  \DeclareRobustCommand\hyperref{\@ifnextchar[\kit@hyperrefopt\kit@orighyperref}%
+}\fi
+% \kit@ref{command}{* or empty}{name}. A reference into another session, in
+% a single session's document, is read from that session's .aux (with xr) and
+% has no target here, so it is shown without a link (the starred form).
+\newcommand\kit@ref[3]{%
+  \kit@resolve{#3}\def\kit@star{#2}%
+  \ifkit@combined\else\if y\kit@abs\def\kit@star{*}\fi\fi
+  \ifx\kit@star\@empty\expandafter#1\expandafter{\kit@tmpname}%
+  \else\expandafter\kit@starcall\expandafter#1\expandafter{\kit@tmpname}\fi}
+\def\kit@starcall#1#2{#1*{#2}}
+\def\kit@hyperrefopt[#1]{%
+  \kit@resolve{#1}\expandafter\kit@orighyperref\expandafter[\kit@tmpname]}
+
+% ---------------------------------------------------------------- references between sessions
+% In a single session's notes or workbook, \ref{D1-L1/eq:bisection-bound} reads
+% the number from that session's built .aux. The build lists every session's
+% long-form document in sessions.tex (\kitsession{ID}{path}); this document
+% reads the others' labels with xr. Numbers appear once those sessions have
+% been built (the build builds everything, so a second build settles them).
+\ifkit@beamer\else
+  \RequirePackage{xr}
+  \newcommand\kitsession[2]{%
+    \def\kit@tmpa{#1}%
+    \ifx\kit@tmpa\kit@sid\else
+      \IfFileExists{#2.aux}{\externaldocument{#2}}{}%
+    \fi}
+  \AddToHook{begindocument/before}{%
+    \ifkit@combined\else\ifx\kit@sid\@empty\else
+      \InputIfFileExists{sessions.tex}{}{}%
+    \fi\fi}
+\fi
+
+% ---------------------------------------------------------------- combining sessions
+% A combined document (the week workbook, later the handbook) includes the
+% long-form document of several sessions:
+%   \documentclass{article} \usepackage{course} \combinedocument
+%   \begin{document} ... \includesession{day1-roots/d1-l1-root-finding}{notes} ...
+% Each session keeps its own label namespace and its own numbering (equations,
+% exercises, sections restart), so numbers match the session's own PDF. Its
+% per-session lists and reading list are gathered into combined ones, printed
+% by \printkeyequations, \printexercises, \printglossary, \printnotation and
+% \printreadinglist at the end; the lists carry the session IDs.
+\ifkit@beamer\else
+  \newcommand\combinedocument{%
+    \kit@combinedtrue
+    \RequirePackage{docmute}}
+  \@onlypreamble\combinedocument
+  % counters that restart in each session; link targets for the top-level ones
+  % are made unique per session (hyperref names targets after counters)
+  \def\kit@counters{equation,exercise,section,subsection,subsubsection,figure,table,lstlisting,kitalgorithm,footnote}
+  \def\kit@topcounters{equation,exercise,section,figure,table,lstlisting,kitalgorithm,footnote}
+  \newcommand\includesession[2]{% #1 folder (relative), #2 document name
+    \clearpage
+    % docmute redefines \document after \begin{document}; the kernel's
+    % \nocite tests \@onlypreamble against \document to know it is past the
+    % preamble, and would otherwise defer itself forever
+    \global\let\@onlypreamble\document
+    \begingroup
+      \def\kit@sessiondir{#1/}%
+      \def\input@path{{#1/}}%
+      \graphicspath{{#1/}}%
+      % a fresh agenda, block footer and numbering for this session
+      \gdef\kit@blocklist{}\clearblock
+      \@for\kit@c:=\kit@counters\do{%
+        \@ifundefined{c@\kit@c}{}{\setcounter{\kit@c}{0}}}%
+      \input{#1/session}%
+      \@for\kit@c:=\kit@topcounters\do{%
+        \expandafter\edef\csname theH\kit@c\endcsname{\kit@sid.\noexpand\arabic{\kit@c}}}%
+      % the session's title page becomes its heading; its own lists and
+      % reading list are gathered into the combined ones at the end
+      \def\maketitle{\kit@sessionheading}%
+      \let\printkeyequations\relax \let\printexercises\relax
+      \let\printglossary\relax \let\printnotation\relax
+      \let\furtherreading\kit@sessionreading
+      \input{#1/#2}%
+    \endgroup}
+  % a session's own reading list, in a combined document: only its keys,
+  % gathered into the combined list
+  \newcommand\kit@sessionreading[1][]{\kit@nocite{#1}}
+  % the combined reading list: everything cited in the included sessions
+  \newcommand\printreadinglist{\furtherreading}
+  \newcommand\kit@sessionheading{%
+    \phantomsection
+    \addcontentsline{toc}{part}{\kit@sid\quad\sessiontitle}%
+    {\noindent\sffamily\color{kitmuted}\small\kit@sid\enspace\textperiodcentered\enspace
+      \sessionday\par\nobreak}
+    {\noindent\LARGE\bfseries\sessiontitle\par\nobreak}
+    \bigskip}
+\fi
+
+% ---------------------------------------------------------------- programme and module
+% From the project's data/course.toml (format: coursekit_reference.py), for a
+% handbook or opening slides. The programme and module facts are written once.
+%   \kitget{module/aims}            a field; an unknown key stops the build
+%   \kitif{module/code}{set}{empty} whether a field has a value
+%   \printoutcomes{programme}       the programme outcomes, in their groups;
+%                                   those this module develops are marked
+%   \printoutcomes{module}          the module outcomes, with their week
+%   \printprogrammestructure        terms, modules and credits; this module bold
+%   \printmodulesummary             the module's key facts (code, level, ...)
+\long\def\kit@longempty{}
+\newcommand\kitset[2]{%
+  \expandafter\long\expandafter\gdef\csname kit@v@#1\endcsname{#2}}
+\newcommand\kitget[1]{\@ifundefined{kit@v@#1}%
+  {\PackageError{coursekit}{Unknown course data `#1'}%
+     {Add it to data/course.toml, or check the spelling.}}%
+  {\@nameuse{kit@v@#1}}}
+\newcommand\kitif[3]{\@ifundefined{kit@v@#1}{#3}%
+  {\expandafter\ifx\csname kit@v@#1\endcsname\kit@longempty
+     \expandafter\@secondoftwo\else\expandafter\@firstoftwo\fi{#2}{#3}}}
+% outcomes and modules, in the order of the data file
+\def\kit@modules{}
+\newcommand\kitdefoutcome[4]{%
+  \@ifundefined{kit@outcomes@#1}{\global\@namedef{kit@outcomes@#1}{}}{}%
+  \expandafter\g@addto@macro\csname kit@outcomes@#1\endcsname
+    {\kit@dooutcome{#2}{#3}{#4}}}
+\newcommand\kitdefmodule[4]{%
+  \global\@namedef{kit@module@#1@title}{#2}%
+  \g@addto@macro\kit@modules{\kit@domodule{#1}{#2}{#3}{#4}}}
+% The module's days and sessions, in the data file's order. A layout loops
+% over them by defining \kit@doweek{week}, \kit@doday{day ID} or
+% \kit@dosession{session ID}, then using \kit@weeks, \csname kit@days@<week>\endcsname
+% or \csname kit@sessions@<day>\endcsname; fields: \kitget{session/D1-L1/title}.
+\def\kit@weeks{}
+\newcommand\kitdefday[2]{%
+  \@ifundefined{kit@days@#2}%
+    {\global\@namedef{kit@days@#2}{}\g@addto@macro\kit@weeks{\kit@doweek{#2}}}{}%
+  \expandafter\g@addto@macro\csname kit@days@#2\endcsname{\kit@doday{#1}}%
+  \global\@namedef{kit@sessions@#1}{}%
+  \global\@namedef{kit@v@day/#1/week}{#2}}
+\newcommand\kitdefsession[2]{%
+  \@ifundefined{kit@sessions@#2}{\PackageError{coursekit}{Session `#1' is
+    on an unknown day `#2'}{}}{}%
+  \expandafter\g@addto@macro\csname kit@sessions@#2\endcsname{\kit@dosession{#1}}%
+  \global\@namedef{kit@v@session/#1/day}{#2}}
+% A session's 15-minute blocks, in order: \kitdefblock{D1-B1}{3}. A layout
+% loops over them by defining \kit@dosblock{session}{n} and using
+% \csname kit@sblocks@<session>\endcsname; fields: \kitget{block/D1-B1/3/phase}
+% (type, phase, activity, evidence).
+\newcommand\kitdefblock[2]{%
+  \@ifundefined{kit@sblocks@#1}{\global\@namedef{kit@sblocks@#1}{}}{}%
+  \expandafter\g@addto@macro\csname kit@sblocks@#1\endcsname{\kit@dosblock{#1}{#2}}}
+% \definesessionblocks{D1-L1}: a \defineblock for each of the session's blocks
+% in the course data, in order, as D1-L1-Q1, D1-L1-Q2, ... (15 minutes each),
+% so slides and notes mark them with \startblock{D1-L1-Q1}. Each is summarised
+% by its label, or by its phase if it has none.
+\newcommand\definesessionblocks[1]{%
+  \begingroup
+    \def\kit@dosblock##1##2{%
+      \edef\kit@t{\csname kit@v@block/##1/##2/type\endcsname}%
+      \kitif{block/##1/##2/label}%
+        {\expandafter\let\expandafter\kit@l\csname kit@v@block/##1/##2/label\endcsname}%
+        {\expandafter\let\expandafter\kit@l\csname kit@v@block/##1/##2/phase\endcsname}%
+      \edef\kit@do{\noexpand\defineblock{##1-Q##2}{\kit@t}{15}%
+        {\unexpanded\expandafter{\kit@l}}}%
+      \kit@do}%
+    \csname kit@sblocks@#1\endcsname
+  \endgroup}
+% \printweektimetable[options]{Week 1}: the week as a timetable. Days are
+% columns; each session is a box as tall as it is long (like a calendar), shaded
+% by its format (\settimetableshade), with its ID, format, length and text. Each
+% day's header gives its number and title. Options:
+%   blocks=true|false   down each box's left edge, a strip of its 15-minute
+%                       blocks in their learning-type colours (grey if none are
+%                       planned), with the learning types' legend below
+%                       (default true)
+%   text=title|summary  the session field shown (default title)
+%   unit=0.03           height per minute, in cm
+% \printweektimetable*: without the legend (several weeks over one legend).
+\newif\ifkit@ttblocks
+\pgfkeys{/kit/timetable/.cd,
+  blocks/.is if=kit@ttblocks,
+  text/.store in=\kit@tttext,
+  unit/.store in=\kittimetableunit}
+\newcommand\kit@f[2]{\csname kit@v@#1/#2\endcsname}   % a field, expandably
+% \kit@hours{90}: a length in hours, as 1.5\,h (whole hours without decimals)
+\newcommand\kit@hours[1]{%
+  \ifnum\numexpr(#1)/60*60\relax=\numexpr#1\relax
+    \the\numexpr(#1)/60\relax
+  \else
+    \pgfmathparse{(#1)/60}\pgfmathprintnumber[precision=2]{\pgfmathresult}%
+  \fi\,h}
+% \kit@checktype{Practice}: stop with a clear message if a block's learning
+% type has not been declared (\defineactivitytype)
+\newcommand\kit@checktype[1]{%
+  \@ifundefined{kit@type@#1}{\PackageError{coursekit}{Unknown learning type
+    `#1' in the course data}{The types are declared with
+    \string\defineactivitytype\space in the course style; check the spelling
+    in data/course.toml.}}{}}
+\newcount\kit@ttcol
+\newcount\kit@ttdays
+% \settimetableshade{Lab}{kitaccent!8}: the background of a session format's
+% boxes (a course's style sets these); other formats are white.
+% \timetableformatlegend: a key to the shades set, in the order set.
+\def\kit@ttshades{}
+\newcommand\settimetableshade[2]{%
+  \@ifundefined{kit@ttshade@#1}{\g@addto@macro\kit@ttshades{\kit@doshade{#1}}}{}%
+  \global\@namedef{kit@ttshade@#1}{#2}}
+\newcommand\timetableformatlegend{%
+  \def\kit@doshade##1{\mbox{\textcolor{kitmuted}{\fboxsep=0pt\fbox{%
+    \textcolor{\@nameuse{kit@ttshade@##1}}{\rule{0.9em}{0.9em}}}}\,##1}%
+    \hspace{1em plus 0.5em}}%
+  \kit@ttshades}
+\newcommand\kit@ttsession[1]{%
+  \pgfmathsetmacro\kit@tth{\kit@f{session/#1}{minutes}*\kittimetableunit-0.08}%
+  \pgfmathsetmacro\kit@ttx{\the\kit@ttcol*\kit@ttw}%
+  \pgfmathsetmacro\kit@ttbw{\kit@ttw-0.15}%
+  \edef\kit@ttfill{\@ifundefined{kit@ttshade@\kit@f{session/#1}{format}}{white}%
+    {\csname kit@ttshade@\kit@f{session/#1}{format}\endcsname}}%
+  \draw[kitmuted, fill=\kit@ttfill] (\kit@ttx, \kit@tty) rectangle ++(\kit@ttbw, \kit@tth);
+  \ifkit@ttblocks
+    \edef\kit@blocks{\kit@f{session/#1}{blocks}}%
+    \ifx\kit@blocks\@empty
+      \fill[kitmuted!35] (\kit@ttx, \kit@tty) rectangle ++(0.2, \kit@tth);
+    \else
+      \pgfmathsetmacro\kit@ttq{\kit@tth*15/\kit@f{session/#1}{minutes}}%
+      \gdef\kit@tti{0}%
+      \@for\kit@t:=\kit@blocks\do{%
+        \kit@checktype{\kit@t}%
+        \edef\kit@ttc{\kit@typecolour{\kit@t}}%
+        \filldraw[fill=\kit@ttc, draw=white, line width=0.4pt]
+          (\kit@ttx, \kit@tty+\kit@tti*\kit@ttq) rectangle ++(0.2, \kit@ttq);
+        \pgfmathtruncatemacro\kit@tti{\kit@tti+1}\xdef\kit@tti{\kit@tti}}%
+    \fi
+  \fi
+  \node[anchor=north west, inner xsep=2pt, inner ysep=1pt,
+        text width=(\kit@ttbw-\kit@ttoff-0.13)*1cm,
+        font=\sffamily\scriptsize, align=left,
+        execute at begin node={\hyphenpenalty=10000\hbadness=10000\relax}]
+    at (\kit@ttx+\kit@ttoff, \kit@tty+0.07)% a little space above the text
+    {{\bfseries\color{kitaccent}#1}\enspace
+     {\color{kitmuted}\kit@f{session/#1}{format},
+      \kit@hours{\kit@f{session/#1}{minutes}}}\\
+     \kit@f{session/#1}{\kit@tttext}};
+  % the next session starts when this one ends: length = height + gap
+  \pgfmathsetmacro\kit@tty{\kit@tty+\kit@tth+0.08}\xdef\kit@tty{\kit@tty}}
+% Drawn in two passes: the day headers first, noting how far the longest
+% reaches (\kit@ttlow), then the sessions, which start just below it.
+\newlength\kit@ttlow
+\newcommand\kit@ttheader[1]{%
+  \pgfmathsetmacro\kit@ttx{\the\kit@ttcol*\kit@ttw}%
+  \pgfmathsetmacro\kit@ttbw{\kit@ttw-0.15}%
+  % indented like the text in the session boxes
+  \node[anchor=north west, inner xsep=2pt, inner ysep=0pt,
+        text width=(\kit@ttbw-\kit@ttoff-0.13)*1cm,
+        font=\sffamily\scriptsize, align=left,
+        execute at begin node={\hyphenpenalty=10000\hbadness=10000\relax}]
+    (kit@tthead) at (\kit@ttx+\kit@ttoff, 0)
+    {{\bfseries\small Day \@gobble#1}\\
+     \kit@f{day/#1}{title}};
+  \pgfextracty{\dimen@}{\pgfpointanchor{kit@tthead}{south}}%
+  \ifdim\dimen@<\kit@ttlow\global\kit@ttlow=\dimen@\fi
+  \global\advance\kit@ttcol by 1 }
+\newcommand\kit@ttday[1]{%
+  \xdef\kit@tty{\kit@ttstart}%
+  \csname kit@sessions@#1\endcsname
+  \global\advance\kit@ttcol by 1 }
+\NewDocumentCommand\printweektimetable{s O{} m}{%
+  \begingroup
+    \kit@ttblockstrue \def\kit@tttext{title}\def\kittimetableunit{0.03}%
+    \pgfkeys{/kit/timetable/.cd, #2}%
+    % the text starts after the block strip, or near the box edge without it
+    \ifkit@ttblocks\def\kit@ttoff{0.22}\else\def\kit@ttoff{0.06}\fi
+    \kit@weektimetable{#3}%
+    \ifkit@ttblocks\IfBooleanF{#1}{\par\smallskip{\footnotesize\activitylegend}}\fi
+  \endgroup}
+\newcommand\kit@weektimetable[1]{%
+  \@ifundefined{kit@days@#1}{\PackageError{coursekit}{No days for `#1' in
+    the course data}{}}{}%
+  \global\kit@ttdays=0
+  \def\kit@doday##1{\global\advance\kit@ttdays by 1 }%
+  \csname kit@days@#1\endcsname
+  \pgfmathsetmacro\kit@ttw{\linewidth/1cm/\the\kit@ttdays}%
+  \begin{tikzpicture}[x=1cm, y=-1cm]
+    \global\kit@ttlow=0pt \global\kit@ttcol=0
+    \let\kit@doday\kit@ttheader
+    \csname kit@days@#1\endcsname
+    % the sessions start 0.12 cm below the lowest header (y points down here)
+    \pgfmathsetmacro\kit@ttstart{-\kit@ttlow/1cm+0.12}%
+    \global\kit@ttcol=0
+    \let\kit@doday\kit@ttday \let\kit@dosession\kit@ttsession
+    \csname kit@days@#1\endcsname
+  \end{tikzpicture}}
+% ---------------------------------------------------------------- learning-type mix
+% Calculated from the blocks: each 15-minute block counts towards its type.
+%   \printlearningmix{Week 1}     the week's mix: one bar with percentages,
+%                                 and a key with each type's hours
+%   \printdaybreakdown{D1}        a day, block by block, for a landscape page:
+%                                 heading and outcome, the day's mix as a bar,
+%                                 then the sessions side by side, each block
+%                                 with its type, time, phase, what you do and
+%                                 what you will have
+%   \printweekbreakdown{Week 1}   every day of the week, a page each
+% \kit@mixcount{D1,D2}: minutes per type (\kit@m@<type>) and \kit@mixtotal
+\newcommand\kit@mixcount[1]{%
+  \def\kit@dotype##1{\expandafter\gdef\csname kit@m@##1\endcsname{0}}%
+  \kit@typelist
+  \gdef\kit@mixtotal{0}%
+  \def\kit@dosblock##1##2{%
+    \edef\kit@t{\kit@f{block/##1/##2}{type}}%
+    \kit@checktype{\kit@t}%
+    \expandafter\xdef\csname kit@m@\kit@t\endcsname{%
+      \the\numexpr\csname kit@m@\kit@t\endcsname+15\relax}%
+    \xdef\kit@mixtotal{\the\numexpr\kit@mixtotal+15\relax}}%
+  \def\kit@dosession##1{\csname kit@sblocks@##1\endcsname}%
+  \@for\kit@d:=#1\do{\csname kit@sessions@\kit@d\endcsname}}
+% the days of a week, as a list: \kit@weekdays{Week 1} -> \kit@daylist
+\newcommand\kit@weekdays[1]{%
+  \def\kit@daylist{}%
+  \def\kit@doday##1{\edef\kit@daylist{\kit@daylist\ifx\kit@daylist\@empty\else,\fi##1}}%
+  \csname kit@days@#1\endcsname}
+% the counted mix as one bar, the given height (cm), full width, with % inside
+\newcommand\kit@notplanned{{\footnotesize\color{kitmuted}\itshape
+  The learning types are not planned yet.}}
+\newcommand\kit@mixbar[1]{%
+  \ifnum\kit@mixtotal=0 \noindent\kit@notplanned\par\else\kit@mixbar@{#1}\fi}
+\newcommand\kit@mixbar@[1]{%
+  \noindent\begin{tikzpicture}[x=1cm, y=1cm]
+    \pgfmathsetmacro\kit@W{\linewidth/1cm}%
+    \gdef\kit@x{0}%
+    \def\kit@dotype##1{%
+      \pgfmathsetmacro\kit@len{\csname kit@m@##1\endcsname/\kit@mixtotal*\kit@W}%
+      \edef\kit@c{\kit@typecolour{##1}}%
+      \fill[\kit@c] (\kit@x, 0) rectangle ++(\kit@len, #1);
+      \pgfmathtruncatemacro\kit@pc{round(\csname kit@m@##1\endcsname/\kit@mixtotal*100)}%
+      \ifdim\kit@len pt>0.8pt
+        \node[font=\sffamily\scriptsize, text=white] at (\kit@x+\kit@len/2, #1/2) {\kit@pc\%};
+      \fi
+      \pgfmathsetmacro\kit@x{\kit@x+\kit@len}\xdef\kit@x{\kit@x}}%
+    \kit@typelist
+  \end{tikzpicture}%
+  \par}
+% a key: each type's swatch, name and hours
+\newcommand\kit@mixkey{%
+  \def\kit@dotype##1{%
+    \pgfmathsetmacro\kit@h{\csname kit@m@##1\endcsname/60}%
+    \mbox{\kit@swatch{\kit@typecolour{##1}}\,##1
+      \pgfmathprintnumber[precision=2]{\kit@h}\,h}\hspace{1em plus 0.5em}}%
+  {\footnotesize\raggedright\kit@typelist\par}}
+\newcommand\printlearningmix[1]{%
+  \kit@weekdays{#1}%
+  \expandafter\kit@mixcount\expandafter{\kit@daylist}%
+  \kit@mixbar{0.5}%
+  \ifnum\kit@mixtotal>0 \vspace{2pt}\kit@mixkey\fi}
+% \printlearningmixbyday{Week 1}: a bar for each day of the week, then one
+% for the week, so the days can be compared; with the types' key below.
+% \kit@mixrow{y}{height}{x0}{width}: the counted mix as a bar, inside a picture
+\newcommand\kit@mixrow[4]{%
+  \ifnum\kit@mixtotal=0
+    \node[anchor=west, font=\footnotesize\itshape, text=kitmuted] at (#3, #1+#2/2)
+      {not planned yet};
+  \else\kit@mixrow@{#1}{#2}{#3}{#4}\fi}
+\newcommand\kit@mixrow@[4]{%
+  \gdef\kit@x{#3}%
+  \def\kit@dotype##1{%
+    \pgfmathsetmacro\kit@len{\csname kit@m@##1\endcsname/\kit@mixtotal*(#4)}%
+    \edef\kit@c{\kit@typecolour{##1}}%
+    \fill[\kit@c] (\kit@x, #1) rectangle ++(\kit@len, #2);
+    \pgfmathtruncatemacro\kit@pc{round(\csname kit@m@##1\endcsname/\kit@mixtotal*100)}%
+    \ifdim\kit@len pt>0.8pt
+      \node[font=\sffamily\scriptsize, text=white] at (\kit@x+\kit@len/2, #1+#2/2) {\kit@pc\%};
+    \fi
+    \pgfmathsetmacro\kit@x{\kit@x+\kit@len}\xdef\kit@x{\kit@x}}%
+  \kit@typelist}
+\newcommand\printlearningmixbyday[1]{%
+  \kit@weekdays{#1}%
+  \noindent\begin{tikzpicture}[x=1cm, y=-1cm]
+    \pgfmathsetmacro\kit@W{\linewidth/1cm-1.6}%
+    \gdef\kit@row{0}%
+    \@for\kit@dd:=\kit@daylist\do{%
+      \kit@mixcount{\kit@dd}%
+      \pgfmathsetmacro\kit@yy{\kit@row*0.62}%
+      \node[anchor=east, font=\sffamily\small] at (1.5, \kit@yy+0.25)
+        {Day \expandafter\@gobble\kit@dd};
+      \kit@mixrow{\kit@yy}{0.5}{1.6}{\kit@W}%
+      \pgfmathtruncatemacro\kit@row{\kit@row+1}\xdef\kit@row{\kit@row}}%
+    \expandafter\kit@mixcount\expandafter{\kit@daylist}%
+    \pgfmathsetmacro\kit@yy{\kit@row*0.62+0.2}%
+    \node[anchor=east, font=\sffamily\small\bfseries] at (1.5, \kit@yy+0.25) {#1};
+    \kit@mixrow{\kit@yy}{0.5}{1.6}{\kit@W}%
+  \end{tikzpicture}%
+  \par\smallskip
+  {\footnotesize\activitylegend}}
+\newcommand\kit@bdtime[1]{\the\numexpr(#1-1)*15\relax--\the\numexpr#1*15\relax\,min}
+\newcommand\kit@bdblock[2]{%
+  \par\addvspace{0.2ex}\noindent
+  {\sffamily\scriptsize
+   \kit@checktype{\kit@f{block/#1/#2}{type}}%
+   \kit@swatch{\kit@typecolour{\kit@f{block/#1/#2}{type}}}\,%
+   {\color{kitmuted}\kit@bdtime{#2}}\enspace\textbf{\kit@f{block/#1/#2}{phase}}}\par
+  {\raggedright\kit@bdsize\kit@f{block/#1/#2}{activity}\enspace
+   {\color{kitmuted}$\rightarrow$\,\kit@f{block/#1/#2}{evidence}}\par}}
+\newcommand\kit@bdcolumn[1]{%
+  \begin{minipage}[t]{\kit@bdcolw}
+    \raggedright
+    {\sffamily\bfseries\color{kitaccent}#1}\enspace
+    {\sffamily\small\color{kitmuted}\kit@f{session/#1}{format},
+     \kit@hours{\kit@f{session/#1}{minutes}}}\par
+    {\small\bfseries\kit@f{session/#1}{title}\par}
+    \smallskip\hrule\smallskip
+    \let\kit@dosblock\kit@bdblock
+    \csname kit@sblocks@#1\endcsname
+  \end{minipage}\hfill}
+\newcommand\printdaybreakdown[1]{%
+  {\large\bfseries Day \@gobble#1\enspace\textperiodcentered\enspace
+    \kit@f{day/#1}{title}%
+    \kitif{day/#1/narrative}{: \kitget{day/#1/narrative}}{}\par}
+  {\small\color{kitmuted}\kit@f{day/#1}{outcome}\par}
+  \smallskip
+  \kit@mixcount{#1}\kit@mixbar{0.4}%
+  \smallskip
+  % the sessions, side by side, an equal share of the width each
+  \count@=0
+  \def\kit@dosession##1{\advance\count@ by 1 }%
+  \csname kit@sessions@#1\endcsname
+  \ifnum\count@=0
+    \noindent{\color{kitmuted}\itshape No sessions are planned for this day yet.}\par
+  \else\kit@bdsessions{#1}\fi}
+\newcommand\kit@bdsessions[1]{%
+  \edef\kit@bdcolw{\the\dimexpr(\linewidth-3em)/\count@\relax}%
+  \def\kit@dosession##1{\kit@bdcolumn{##1}}%
+  % set at the normal size; if that does not fit what is left of the page,
+  % set again one size smaller, so a busy day still fits on one page
+  \def\kit@bdsize{\footnotesize}%
+  \kit@bdbuild{#1}%
+  \ifdim\dimexpr\ht\kit@bdbox+\dp\kit@bdbox\relax>\dimexpr\pagegoal-\pagetotal-1.5em\relax
+    \def\kit@bdsize{\scriptsize}%
+    \kit@bdbuild{#1}%
+  \fi
+  \noindent\box\kit@bdbox\par}
+\newsavebox\kit@bdbox
+\newcommand\kit@bdbuild[1]{%
+  \sbox\kit@bdbox{\hbox to \linewidth{\csname kit@sessions@#1\endcsname}}}
+\newcommand\printweekbreakdown[1]{%
+  \def\kit@doday##1{\clearpage\printdaybreakdown{##1}}%
+  \csname kit@days@#1\endcsname}
+% \moduletitle{LA}: a module's title, from its ID; \thismoduletitle
+\newcommand\moduletitle[1]{\@ifundefined{kit@module@#1@title}%
+  {\PackageError{coursekit}{Unknown module `#1'}%
+     {Module IDs are listed in data/course.toml ([[programme.modules]]).}}%
+  {\@nameuse{kit@module@#1@title}}}
+\newcommand\thismoduletitle{\moduletitle{\csname kit@v@module/id\endcsname}}
+% \kit@ifdeveloped{PLO3}{yes}{no}: is it among module/programme_outcomes?
+\newcommand\kit@ifdeveloped[1]{%
+  \edef\kit@tmpa{\@ifundefined{kit@v@module/programme_outcomes}{}%
+    {\csname kit@v@module/programme_outcomes\endcsname},}%
+  \edef\kit@tmpb{\noexpand\in@{#1,}{\kit@tmpa}}\kit@tmpb
+  \ifin@\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
+\newcommand\kit@outcometag[1]{\enspace{\footnotesize\sffamily\color{kitaccent}#1}}
+% the label column is as wide as the set's widest label (\kit@labelwidth), so
+% every line of every outcome starts at the same place
+\newlength\kit@labelwidth
+\newcommand\kit@measurelabels[1]{%
+  \setlength\kit@labelwidth{0pt}%
+  \def\kit@dooutcome##1##2##3{%
+    \settowidth\dimen@{\sffamily\bfseries ##1}%
+    \ifdim\dimen@>\kit@labelwidth\setlength\kit@labelwidth{\dimen@}\fi}%
+  \@nameuse{kit@outcomes@#1}}
+\newenvironment{kit@outcomelist}
+  {\begin{list}{}{\setlength\labelwidth{\kit@labelwidth}\setlength\labelsep{0.8em}%
+     \setlength\leftmargin{\dimexpr\kit@labelwidth+\labelsep\relax}%
+     \setlength\itemsep{0.35ex}%
+     \setlength\emergencystretch{1.5em}% long words in a narrower measure
+     \renewcommand\makelabel[1]{\sffamily\bfseries\color{kitaccent}##1\hfil}}}
+  {\end{list}}
+\newcommand\printoutcomes[1]{%
+  \@ifundefined{kit@outcomes@#1}%
+    {\PackageError{coursekit}{No #1 outcomes in the course data}{}}%
+    {\kit@measurelabels{#1}}%
+  \def\kit@want{core}\def\kit@set{#1}%
+  \def\kit@tmpa{programme}\def\kit@tmpb{#1}%
+  \ifx\kit@tmpa\kit@tmpb
+    % programme: core outcomes, then subject ones, each under a heading
+    \kit@outcomegroup{core}{Core outcomes, shared across programmes}%
+    \kit@outcomegroup{subject}{Subject outcomes}%
+  \else
+    \begin{kit@outcomelist}%
+      \def\kit@dooutcome##1##2##3{\item[##1]##3\kit@outcometag{##2}}%
+      \@nameuse{kit@outcomes@#1}%
+    \end{kit@outcomelist}%
+  \fi}
+\newcommand\kit@outcomegroup[2]{%
+  \par\smallskip\noindent{\sffamily\small\bfseries #2}\par\nobreak
+  \begin{kit@outcomelist}%
+    \def\kit@dooutcome##1##2##3{\def\kit@tmpa{##2}\def\kit@tmpb{#1}%
+      \ifx\kit@tmpa\kit@tmpb
+        \item[##1]##3\kit@ifdeveloped{##1}{\kit@outcometag{this module}}{}%
+      \fi}%
+    \@nameuse{kit@outcomes@programme}%
+  \end{kit@outcomelist}}
+% \kit@ifthismodule{LA}{yes}{no}; the test ends before a branch is used, so
+% the branches may contain & and \\ (a table row)
+\newcommand\kit@ifthismodule[1]{%
+  \edef\kit@tmpa{#1}%
+  \edef\kit@tmpb{\@ifundefined{kit@v@module/id}{}{\csname kit@v@module/id\endcsname}}%
+  \ifx\kit@tmpa\kit@tmpb\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
+\newcommand\kit@modulerow[4]{\kit@ifthismodule{#1}%
+  {#4 & \raggedright\textbf{#2}\kit@outcometag{this module} & #3\\}
+  {#4 & \raggedright #2 & #3\\}}
+\newcommand\printprogrammestructure{%
+  \let\kit@domodule\kit@modulerow
+  \begin{tabular}{@{}l p{0.62\linewidth} r@{}}
+    \toprule
+    \textbf{When} & \textbf{Module} & \textbf{Credits}\\
+    \midrule
+    \kit@modules
+    \midrule
+    \textbf{Total} & & \textbf{\kitget{programme/credits}}\\
+    \bottomrule
+  \end{tabular}}
+% Facts: a list of labels and values (level, credits, coordinators, ...), the
+% one way such facts look, as on many universities' module pages: left-aligned,
+% labels in small bold capitals, values as normal text.
+%   \begin{facts} \factitem{Level}{7} \factitem{Credits}{180} \end{facts}
+\newlength\factlabelwidth
+\setlength\factlabelwidth{4.4cm}
+\newenvironment{facts}
+  {\par\noindent
+   \begin{tabular}{@{}p{\factlabelwidth}
+                   p{\dimexpr\linewidth-\factlabelwidth-2\tabcolsep\relax}@{}}}
+  {\end{tabular}\par}
+\newcommand\factitem[2]{%
+  \raggedright\leavevmode{\sffamily\bfseries\footnotesize\color{kitmuted}\MakeUppercase{#1}}
+  & \raggedright #2\tabularnewline}
+\newcommand\printmodulesummary{%
+  \begin{facts}
+    \factitem{Module code}{\kitif{module/code}{\kitget{module/code}}%
+      {\placeholder{not assigned yet}}}
+    \factitem{Level}{\kitget{module/level}}
+    \factitem{Credits}{\kitget{module/credits}}
+    \factitem{School}{\kitget{module/school}}
+    \factitem{Department}{\kitget{module/department}}
+    \factitem{Module coordinators}{\kitget{module/coordinators}}
+    \factitem{When}{\kitget{module/term}}
+    \kitif{module/team}{\factitem{Teaching team}{\kitget{module/team}}}{}
+  \end{facts}}
+% \weekcontacthours{Week 1}: the week's scheduled hours, added up from its
+% sessions' lengths (e.g. 6)
+\newcommand\weekcontacthours[1]{%
+  \@ifundefined{kit@days@#1}{\PackageError{coursekit}{No days for `#1' in
+    the course data}{}}{}%
+  \begingroup
+    \count@=0
+    \def\kit@doday##1{\csname kit@sessions@##1\endcsname}%
+    \def\kit@dosession##1{\advance\count@ by \kit@f{session/##1}{minutes}\relax}%
+    \csname kit@days@#1\endcsname
+    % whole hours as a whole number, otherwise to two decimals
+    \ifnum\numexpr\count@/60*60\relax=\count@
+      \the\numexpr\count@/60\relax
+    \else
+      \pgfmathparse{\the\count@/60}\pgfmathprintnumber[precision=2]{\pgfmathresult}%
+    \fi
+  \endgroup}
+
+% ---------------------------------------------------------------- placeholders
+% \placeholder{what to write}: marks content not written yet, as in a new
+% session's skeleton. Shown as a muted note; at the end of the document a
+% warning says how many are left, which the build reports.
+\newcounter{kitplaceholder}
+\newcommand\placeholder[1]{\leavevmode\stepcounter{kitplaceholder}%
+  {\color{kitmuted}\itshape[To write: #1]}}
+\AtEndDocument{\ifnum\value{kitplaceholder}>0
+  \PackageWarningNoLine{coursekit}{\arabic{kitplaceholder} placeholder(s) still
+    to write}\fi}
+
+% ---------------------------------------------------------------- further reading
+% \furtherreading[key1,key2]  the reading list, from a shared BibTeX file:
+%   everything cited with \cite, plus any keys given here. Slides: a closing
+%   frame; notes: an unnumbered section. Reading is independent study, not a
+%   timed block, so the current block is cleared.
+% \setbibliography{name}      the .bib file (default: references.bib)
+\newcommand\kit@bibfile{references}
+\newcommand\setbibliography[1]{\renewcommand\kit@bibfile{#1}}
+\AtBeginDocument{\bibliographystyle{plain}}
+\newcommand\kit@nocite[1]{\if\relax\detokenize{#1}\relax\else\nocite{#1}\fi}
+% A document that cites nothing (a new session's skeleton) gets no empty
+% list: the previous run's .aux, read at \begin{document}, records whether
+% anything was cited. Until then only the .bib file is named, for BibTeX.
+\def\citation#1{\gdef\kit@cited{}}
+\newcommand\kit@bibdata{%
+  \if@filesw\immediate\write\@auxout{\string\bibdata{\kit@bibfile}}\fi}
+\ifkit@beamer
+  \setbeamertemplate{bibliography item}{\insertbiblabel}
+  \setbeamertemplate{frametitle continuation}{}  % no "I, II" on long lists
+  \newcommand\furtherreading[1][]{%
+    \kit@nocite{#1}\clearblock
+    \@ifundefined{kit@cited}{\kit@bibdata}{%
+      \begin{frame}[allowframebreaks]{Further reading}
+        \footnotesize\bibliography{\kit@bibfile}
+      \end{frame}}}
+\else
+  \newcommand\furtherreading[1][]{%
+    \kit@nocite{#1}\clearblock
+    \@ifundefined{kit@cited}{\kit@bibdata}{%
+      \renewcommand\refname{Further reading}%
+      \bibliography{\kit@bibfile}}}
+\fi
+
+% ---------------------------------------------------------------- links
+\ifkit@beamer\else
+  \RequirePackage{hyperref}
+  \hypersetup{colorlinks=true, linkcolor=kitlink, urlcolor=kitlink, citecolor=kitlink}
+\fi
+
+\endinput

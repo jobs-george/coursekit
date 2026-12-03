@@ -1,0 +1,7 @@
+# Python packages for the figures, the lab code, and formatting and linting.
+# Exact versions, so every machine produces the same figures and formatting.
+# Set up a clone with:  python scripts/setup.py
+numpy==2.5.5
+matplotlib==3.11.2
+ruff==0.17.6
+clang-format==20.1.8

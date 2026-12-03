@@ -1,0 +1,174 @@
+% The module handbook, for students on the module. It goes from the programme
+% to the module to its week, as a university's course and module pages do.
+% Programme and module facts, the timetable and the learning-type mix come
+% from data/course.toml; the text around them is written here.
+\documentclass[11pt,a4paper]{article}
+\usepackage{course}
+
+\title{\thismoduletitle\\[0.3em]
+  \large Module handbook \textperiodcentered\ \kitget{programme/name}}
+\author{\courseauthor}
+\date{}
+
+\begin{document}
+\maketitle
+
+This handbook is for students on the module. It starts with the programme
+the module belongs to, and where the module sits in it. It then gives the
+module's summary and specification, and finally how the module's week runs
+and how you will learn.
+
+\tableofcontents
+
+% =========================================================================
+\part{The programme}
+
+\section{\kitget{programme/name}}
+\label{sec:programme}
+
+\begin{facts}
+  \factitem{Level}{\kitget{programme/level}}
+  \factitem{Credits}{\kitget{programme/credits}}
+  \factitem{Faculty}{\kitget{programme/faculty}}
+  \factitem{Programme lead}{\kitget{programme/lead}}
+\end{facts}
+
+\kitget{programme/about}
+
+\section{Programme learning outcomes}
+\label{sec:plos}
+
+By the end of the programme, you will be able to:
+
+\printoutcomes{programme}
+
+The outcomes marked \emph{this module} are the ones this module
+develops.
+
+\section{How the programme is structured}
+\label{sec:structure}
+
+\kitget{programme/delivery}
+
+\begin{table}[htbp]
+  \centering
+  \caption{The programme's modules.}
+  \label{tab:structure}
+  \printprogrammestructure
+\end{table}
+
+\kitget{programme/sequence}
+
+\section{Where this module sits}
+\label{sec:sits}
+
+\thismoduletitle{} runs in Term~1, alongside \moduletitle{SP} and
+\moduletitle{LA} (Table~\ref{tab:structure}). Together they are the
+computational foundation for \moduletitle{DA} in Term~2 and for your
+\moduletitle{PROJ}.
+
+Of the programme's learning outcomes, this module develops
+\kitget{module/programme_outcomes} (Section~\ref{sec:plos}).
+
+% =========================================================================
+\part{The module}
+
+\section{Module summary}
+\label{sec:summary}
+
+\printmodulesummary
+
+\section{Specification}
+\label{sec:specification}
+
+\subsection{Aims}
+
+\kitget{module/aims}
+
+\subsection{Learning outcomes}
+
+On successful completion of this module, you will be able to:
+
+\printoutcomes{module}
+
+\subsection{Indicative content}
+
+\kitget{module/content}
+
+\subsection{Teaching and learning activity}
+
+The module is worth 15 credits: about 150 hours of study in all. Its taught
+week has \weekcontacthours{Week 1} hours of scheduled teaching
+(Table~\ref{tab:week1}): each day, a one-hour lecture followed by a two-hour
+lab. The rest of your time is guided and independent study: practice,
+reading and your assessment.
+
+Lectures introduce ideas that you use straight away in the labs, where you
+write and test code on your own and with a partner.
+
+\subsection{Assessment}
+
+\kitget{module/assessment}
+
+\section{Before you start}
+\label{sec:before}
+
+Before the first day, make sure you have:
+\begin{itemize}
+  \item \textbf{Python,} with NumPy and Matplotlib, and an editor that runs
+    Python files cell by cell, such as VS Code.
+  \item \textbf{Git,} and an account on a Git hosting service, for your lab
+    work.
+\end{itemize}
+
+% =========================================================================
+\clearpage
+\part{The week}
+
+\section{The week at a glance}
+\label{sec:glance}
+
+Table~\ref{tab:week1} shows the module's week as a timetable. Days are
+columns, and each session is a box as tall as it is long.
+
+% a timetable, drawn (\printweektimetable), but read as a table: numbered and
+% captioned as one, caption above. Not a float, so it stays in Part III,
+% right after this text.
+\begin{center}
+  \captionof{table}{Week~1 at a glance.}
+  \label{tab:week1}
+  \printweektimetable[blocks=false, text=summary, unit=0.038]{Week 1}
+  \par\smallskip
+  {\footnotesize\timetableformatlegend}
+\end{center}
+
+\section{How you will learn}
+\label{sec:learning}
+
+Each session is planned in 15-minute blocks, and each block has one main
+kind of learning. The module uses the six learning types of the ABC learning
+design~\cite{youngperovic2016}, which come from Laurillard's account of how
+people learn~\cite{laurillard2012}:
+
+\smallskip
+\printactivitytypes
+
+\smallskip
+A session mixes them on purpose: you take in an idea, practise it, explore
+it, discuss it with others and produce something to show for it. The mix
+changes from day to day; here is each day, and the week as a whole:
+
+\smallskip
+\printlearningmixbyday{Week 1}
+
+\smallskip
+The same colours mark each block in the slides, notes and workbooks, so you
+always know what kind of work comes next.
+
+For every session block by block, with what you do in each 15~minutes and
+what you will have at the end of it, see the separate handout \emph{Week~1,
+session by session}.
+
+\furtherreading
+
+\end{document}

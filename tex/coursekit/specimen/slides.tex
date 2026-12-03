@@ -1,0 +1,205 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{coursekit}
+\loadreference                  % the specimen's glossary and notation
+\companiondocument{specimen}    % take equation and exercise numbers from it
+\input{blocks}                  % learning types and timed blocks
+
+\title{coursekit specimen}
+\subtitle{Every object, as it appears on slides}
+\author{For authors: the visual reference and test for the kit}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{Timed blocks}
+  \blockagenda
+  \vfill
+  {\footnotesize\color{kitmuted}From the next slide, the footer shows the
+  current block, in its type's colour (\activityswatch{Acquisition},
+  \activityswatch{Practice}).}\par\smallskip
+  {\footnotesize\activitylegend}
+\end{frame}
+
+\startblock{S-Q1}
+
+\begin{frame}{Units and numbers}
+  \begin{itemize}
+    \item The wall loses \qty{18.0}{\watt\per\square\metre}.
+    \item Brick conducts \qty{0.72}{\watt\per\metre\per\kelvin}.
+    \item From \qtyrange{-5}{20}{\degreeCelsius}, on a \qtyproduct{100 x 100}{\milli\metre} plate.
+    \item Numbers: \num{1.25e-3}; labels: \qlabel{T}{\kelvin}, \qlabel{x}{\milli\metre}.
+  \end{itemize}
+  \begin{keyequation}[Fourier's law]
+    \begin{equation}\keylabel{eq:fourier}
+      q = -k \frac{\mathrm{d}T}{\mathrm{d}x}, \qquad [q] = \symunit{heat-flux}
+    \end{equation}
+  \end{keyequation}
+\end{frame}
+
+\begin{frame}{A table}
+  \begin{table}
+    \centering
+    \caption{Typical properties near room temperature (indicative values).}
+    \begin{tabular}{l S[table-format=3.2] S[table-format=4.0] S[table-format=3.0]}
+      \toprule
+      Material & {\symlabel{conductivity}} & {\symlabel{density}} & {\symlabel{heat-capacity}} \\
+      \midrule
+      Copper          & 401    & 8933 & 385 \\
+      Aluminium       & 237    & 2702 & 903 \\
+      Stainless steel & 14.9   & 7900 & 477 \\
+      Common brick    & 0.72   & 1920 & 835 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\begin{frame}{A table written by the code that computes it}
+  \begin{table}
+    \centering
+    \caption{Error of the five-point stencil: second order.}
+    \input{figures/convergence-table}
+  \end{table}
+\end{frame}
+
+\begin{frame}{A plot}
+  \begin{figure}
+    \centering
+    \includegraphics[height=0.62\textheight]{figures/profile}
+    \caption{Steady temperature through insulation and brick.}
+  \end{figure}
+\end{frame}
+
+\begin{frame}{Side-by-side figures}
+  \begin{figure}
+    \centering
+    \begin{subfigure}[b]{0.45\linewidth}
+      \centering
+      \includegraphics[height=0.5\textheight]{figures/field}
+      \caption{A temperature field.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.45\linewidth}
+      \centering
+      \includegraphics[height=0.5\textheight]{figures/convergence}
+      \caption{Error against $h$.}
+    \end{subfigure}
+    \caption{Two related plots.}
+  \end{figure}
+\end{frame}
+
+\begin{frame}{A TikZ diagram}
+  \begin{figure}
+    \centering
+    \resizebox{!}{0.55\textheight}{\input{diagrams/stencil}}
+    \caption{The five-point stencil at $(i, j)$.}
+  \end{figure}
+\end{frame}
+
+\begin{frame}{A flow chart}
+  \begin{figure}
+    \centering
+    \input{diagrams/workflow}
+    \caption{The steps of a computational study.}
+  \end{figure}
+\end{frame}
+
+\begin{frame}{An algorithm}
+  \begin{algorithm}{Jacobi iteration}
+    \State $n \gets 0$
+    \Repeat
+      \For{each interior point $(i, j)$}
+        \State $T^{(n+1)}_{i,j} \gets \tfrac{1}{4}\bigl(T^{(n)}_{i-1,j} + T^{(n)}_{i+1,j} + T^{(n)}_{i,j-1} + T^{(n)}_{i,j+1} + h^2 q_{i,j}/k\bigr)$
+      \EndFor
+      \State $n \gets n + 1$
+    \Until{converged}
+  \end{algorithm}
+\end{frame}
+
+\startblock{S-Q2}
+
+\begin{frame}{Boxes}
+  \begin{columns}[T]
+    \begin{column}{0.48\linewidth}
+      \begin{definition}{Thermal resistance}
+        The temperature difference across a layer per unit heat flux: $L/k$.
+      \end{definition}
+      \begin{keypoint}[Layers add]
+        The same flux crosses every layer, so resistances add.
+      \end{keypoint}
+    \end{column}
+    \begin{column}{0.48\linewidth}
+      \begin{pitfall}[Mixed units]
+        Millimetres with a conductivity per metre: a thousand times too large.
+      \end{pitfall}
+      \begin{goingfurther}[Contact resistance]
+        Real interfaces add a thin resistance of their own.
+      \end{goingfurther}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Glossary and notation}
+  In a \term{steady-state}, nothing changes with time. The \term{heat-flux}
+  \sym{heat-flux} is in \symunit{heat-flux}.
+  \definitionof{steady-state}
+\end{frame}
+
+\begin{frame}{Exercises}
+  \begin{exercise*}
+    Estimate first: where does most of the temperature drop happen?
+  \end{exercise*}
+  \begin{exercise}[optional]{specimen-optional}
+    Add a \qty{10}{\milli\metre} air gap. Find the new flux.
+  \end{exercise}
+  \begin{exercise}{specimen-exercise}
+    Why is the heat flux the same in both layers?
+  \end{exercise}
+\end{frame}
+
+\begin{frame}{A solution, worked through together}
+  \begin{solution}{specimen-exercise}
+    No heat accumulates in a steady state, so whatever enters a layer leaves
+    it.
+  \end{solution}
+  \begin{checkpoint}[before you move on]
+    You can find the flux through a two-layer wall.
+  \end{checkpoint}
+\end{frame}
+
+\begin{frame}[fragile]{Code from a file}
+  \codefile[language=Python, linerange={12-21}]{figures/convergence.py}
+\end{frame}
+
+\begin{frame}[fragile]{Code written in place}
+\begin{code}[language=Python]
+flux = (T_inside - T_outside) / sum(L / k for L, k in layers)
+\end{code}
+  The five-point stencil is derived in~\cite{leveque2007}.
+\end{frame}
+
+\begin{frame}[fragile]{Commands at a terminal}
+\begin{terminal}
+$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+$ cmake --build build
+[100%] Built target solver
+\end{terminal}
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+\begin{terminal}[Linux and macOS]
+$ source .venv/bin/activate
+\end{terminal}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+\begin{terminal}[Windows (PowerShell)]
+$ .venv\Scripts\Activate.ps1
+\end{terminal}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\furtherreading[mortonmayers2005]
+
+\end{document}

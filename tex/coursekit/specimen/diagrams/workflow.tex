@@ -1,0 +1,12 @@
+% A flow chart: the steps of a computational study, with a loop back from
+% verification. Uses the kit's TikZ node and arrow styles.
+\begin{tikzpicture}[node distance=6mm]
+  \node[kit/node] (model) {Model};
+  \node[kit/node, right=of model] (disc) {Discretise};
+  \node[kit/node, right=of disc] (impl) {Implement};
+  \node[kit/node, right=of impl] (verify) {Verify};
+  \node[kit/node, right=of verify] (apply) {Apply};
+  \foreach \a/\b in {model/disc, disc/impl, impl/verify, verify/apply}
+    \draw[kit/arrow] (\a) -- (\b);
+  \draw[kit/arrow] (verify.south) -- ++(0,-5mm) -| node[kit/label, pos=0.25, below] {fix and retest} (impl.south);
+\end{tikzpicture}

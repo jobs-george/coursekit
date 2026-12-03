@@ -1,0 +1,233 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{coursekit}
+\usepackage{course}
+
+\input{session}
+\sessiontitles{Lecture}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{This session}
+  \blockagenda
+  \vfill
+  {\footnotesize\color{kitmuted}Each part of the session has one main kind of
+  learning. Its colour and name appear at the foot of every slide.}\par\smallskip
+  {\footnotesize\activitylegend}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-L1-Q1}
+
+\begin{frame}{Equations we cannot rearrange}
+  \begin{itemize}
+    \item A square root: $x^2 - 2 = 0$.
+    \item An interest rate: $P = A\bigl(1 - (1+r)^{-m}\bigr)/r$, for $r$.
+    \item An orbit: Kepler's equation, $M = E - \epsilon\sin E$, for $E$.
+    \item A balance point: where two curves meet, $g(x) = h(x)$.
+  \end{itemize}
+  Move everything to one side: find $x$ with $f(x) = 0$.
+  \definitionof{root}
+\end{frame}
+
+\begin{frame}{Iterative methods}
+  \begin{itemize}
+    \item Produce approximations $x_0, x_1, x_2, \dots$ to the root $x^*$.
+    \item The error of $x_n$ is $e_n = |x_n - x^*|$.
+    \item Three questions: does it converge? How fast? When do we stop?
+  \end{itemize}
+  \begin{exercise*}
+    Think of two problems in your own field that come down to finding a
+    root. What is $f$, and what is $x$?
+  \end{exercise*}
+\end{frame}
+
+\begin{frame}{Find a sign change}
+  \begin{exercise}{find-a-bracket}
+    Write each equation as $f(x) = 0$. By evaluating $f$ at whole numbers,
+    find an interval of length one on which $f$ changes sign.
+    \begin{enumerate}
+      \item $\cos x = x$
+      \item $\mathrm{e}^x = 3x$ (two intervals)
+      \item the side $x$ of a cube whose volume is $10$
+    \end{enumerate}
+  \end{exercise}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-L1-Q2}
+
+\begin{frame}{A bracket holds a root}
+  If $f$ is continuous on $[a, b]$ and $f(a)$, $f(b)$ have opposite signs,
+  then $f$ has a root in $(a, b)$: the intermediate value theorem.
+  \definitionof{bracket}
+  \begin{pitfall}[A sign change needs continuity]
+    $1/x$ changes sign on $[-1, 1]$ but has no root; $x^2$ has a root on
+    $[-1, 1]$ but no sign change.
+  \end{pitfall}
+\end{frame}
+
+\begin{frame}{Bisection}
+  Repeat, for $n = 0, 1, 2, \dots$:
+  \begin{enumerate}
+    \item Take the midpoint, $x_n = (a + b)/2$.
+    \item If $f(x_n)$ has the sign of $f(a)$, the root is in $[x_n, b]$:
+      set $a = x_n$. Otherwise set $b = x_n$.
+  \end{enumerate}
+  After $n$ halvings the bracket has length $(b - a)/2^n$, and $x_n$ is its
+  midpoint:
+  \begin{keyequation}[Bisection error bound]
+    \begin{equation}\keylabel{eq:bisection-bound}
+      |x_n - x^*| \le \frac{b - a}{2^{n+1}}, \qquad n = 0, 1, 2, \dots
+    \end{equation}
+  \end{keyequation}
+\end{frame}
+
+\begin{frame}{Bisection by hand}
+  \begin{exercise}{bisect-by-hand}
+    Apply bisection to $f(x) = x^2 - 2$ on $[1, 2]$. Find the midpoints
+    $x_0$, $x_1$ and $x_2$, and check each one against the error bound.
+    Does the error fall at every step?
+  \end{exercise}
+  \begin{keypoint}
+    The bound is a guarantee, known before we start, for every continuous
+    $f$. It needs only the sign of $f$.
+  \end{keypoint}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-L1-Q3}
+
+\begin{frame}{How many steps?}
+  For $|x_n - x^*| \le \varepsilon$, it is enough that
+  $(b - a)/2^{n+1} \le \varepsilon$:
+  \begin{keyequation}[Bisection steps for a tolerance]
+    \begin{equation}\keylabel{eq:bisection-steps}
+      n \ge \log_2\frac{b - a}{\varepsilon} - 1
+    \end{equation}
+  \end{keyequation}
+  Example: $[1, 2]$ and $\varepsilon = 10^{-6}$ give
+  $n \ge 18.93$, so $n = 19$ halvings.
+  \begin{keypoint}
+    The count depends only on $b - a$ and $\varepsilon$, never on $f$: about
+    $3.3$ steps per decimal digit.
+  \end{keypoint}
+\end{frame}
+
+\begin{frame}{Your turn}
+  \begin{exercise}{steps-for-tolerance}
+    \begin{enumerate}
+      \item How many bisection steps on $[0, 1]$ guarantee the root of
+        $\cos x = x$ to within $\varepsilon = 10^{-8}$?
+      \item How many steps does each extra correct decimal digit cost?
+      \item If you halve the starting bracket, how many steps do you save?
+    \end{enumerate}
+    Check your answers with a neighbour.
+  \end{exercise}
+  \begin{exercise}[optional]{floating-point-limit}
+    The formula says $66$ halvings reach $\varepsilon = 10^{-20}$ on $[1, 2]$.
+    In double precision, what actually happens?
+  \end{exercise}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-L1-Q4}
+
+\begin{frame}{Newton's method: follow the tangent}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      Tangent at $x_n$:
+      \[
+        y = f(x_n) + f'(x_n)(x - x_n).
+      \]
+      Where it crosses zero:
+      \begin{keyequation}[Newton's method]
+        \begin{equation}\keylabel{eq:newton}
+          x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}
+        \end{equation}
+      \end{keyequation}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth]{figures/newton-tangents}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quadratic convergence}
+  Near a simple root ($f'(x^*) \ne 0$), from Taylor's theorem:
+  \[
+    e_{n+1} \approx \left|\frac{f''(x^*)}{2 f'(x^*)}\right| e_n^2
+  \]
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \resizebox{\linewidth}{!}{\input{figures/newton-table}}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \small
+      $f(x) = x^2 - 2$ from $x_0 = 1$: the correct digits double each step.
+      Bisection needs $39$ steps for $10^{-12}$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Order of convergence}
+  \definitionof{order-of-convergence}
+  \begin{itemize}
+    \item Bisection: order~1. The bound halves at every step.
+    \item Newton's method: order~2, near a simple root ($f'(x^*) \ne 0$),
+      from a close enough start. The correct digits double at every step.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Faster, but riskier}
+  \begin{exercise}{newton-failures}
+    Take two steps of Newton's method in each case. What goes wrong?
+    \begin{enumerate}
+      \item $f(x) = x^2 - 2$ from $x_0 = 0$.
+      \item $f(x) = x^3 - 2x + 2$ from $x_0 = 0$.
+      \item $f(x) = \arctan x$ from $x_0 = 1.5$ (the root is $0$).
+    \end{enumerate}
+    Discuss: which would bisection avoid, and what would it need instead?
+  \end{exercise}
+\end{frame}
+
+\begin{frame}{Three ways to fail}
+  \begin{itemize}
+    \item \textbf{A flat tangent:} $f'(x_n) = 0$, so there is no $x_{n+1}$.
+    \item \textbf{Cycling:} $0, 1, 0, 1, \dots$ for $x^3 - 2x + 2$.
+    \item \textbf{Divergence:} $1.5, -1.69, 2.32, -5.11, \dots$ for
+      $\arctan x$.
+  \end{itemize}
+  \begin{pitfall}[Stopping on a small step]
+    With no bracket, a program stops when $|x_{n+1} - x_n| \le \varepsilon$.
+    Near a simple root that estimates the error; it is not a guarantee.
+  \end{pitfall}
+  So: check for $f' = 0$, and give up after a fixed number of steps.
+\end{frame}
+
+\begin{frame}{Bisection or Newton?}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+                  & Bisection           & Newton's method \\
+    \midrule
+    needs         & a bracket           & $f'$, and a close start \\
+    converges     & always              & near a simple root \\
+    order         & 1: the bound halves & 2: digits double \\
+    error         & bounded in advance  & estimated from the step \\
+    \bottomrule
+  \end{tabular}
+  \bigskip
+  \begin{checkpoint}[before the lab]
+    You can bisect a bracket by hand, count the steps for a tolerance, derive
+    Newton's method, and describe three ways it fails.
+  \end{checkpoint}
+  {\small Next: lab D1-B1, writing and testing both methods in Python.}
+\end{frame}
+
+\furtherreading[sulimayers2003]
+
+\end{document}

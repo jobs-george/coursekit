@@ -1,0 +1,17 @@
+## chktex settings for this project, read by scripts/lint.py (chktex -l).
+## They add to chktex's own settings. Which warnings are switched off, and
+## why, is in scripts/lint.py.
+
+# Environments whose contents are code or terminal text, not LaTeX.
+VerbEnvir
+{
+  code terminal
+}
+
+UserWarnRegex
+{
+  # The course's references are capitalised: Equation~\eqref{...},
+  # Figure~\ref{...}, Exercise~\ref{...} (docs/authoring.md). chktex's own rule
+  # covers only chapter, section, theorem and the like.
+  (?!#Capitalise! before! references)POSIX:([^[:alnum:]]|^)(equation|figure|table|exercise|listing|algorithm)~\\(eq)?ref
+}

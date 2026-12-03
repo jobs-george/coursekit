@@ -1,0 +1,31 @@
+# Raw source material (Word, Excel, PowerPoint) - kept local, not versioned
+.scratch/
+
+# Plots that lab code saves beside itself when run (the build makes its own)
+**/materials/*.png
+
+# Build outputs (PDFs and generated .tex)
+build/
+
+# LaTeX auxiliary files, if anything is built outside build/
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+
+# Python
+__pycache__/
+
+# Python virtual environment (see requirements.txt)
+.venv/
+
+# Tool caches
+.ruff_cache/

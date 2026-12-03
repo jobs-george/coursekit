@@ -1,0 +1,354 @@
+# An invented programme and module, the worked example for coursekit. Every
+# name, code and person here is made up: replace this file with your own.
+#
+# The build turns this file into LaTeX (with the glossary and notation), and
+# the handbook, the handout and every session print from it. It is the source
+# of truth for the module's days, sessions and 15-minute blocks: change them
+# here, and every document follows. Format: tex/coursekit/coursekit_reference.py.
+#
+# Use '...' or '''...''' (literal strings): LaTeX backslashes need no
+# escaping, and '''...''' may contain apostrophes and blank lines (paragraphs).
+
+[programme]
+name = 'MSc Applied Computing'
+level = '7'
+credits = '180'
+lead = 'Dr A. Example'
+faculty = 'Faculty of Science'
+about = '''
+The MSc Applied Computing trains you to solve real problems with computers:
+to model them mathematically, to compute their solutions reliably, and to
+check that the answers can be trusted.
+
+This programme is invented. It is the worked example that comes with
+coursekit; replace it with your own.
+'''
+delivery = '''
+The programme takes one year full time. Each module is taught as a block of
+lectures and labs, followed by guided and independent study.
+'''
+sequence = '''
+Term 1 lays the computational foundations; Term 2 applies them to data and
+models; Term 3 is the project.
+'''
+
+[[programme.outcomes]]
+id = 'PLO1'
+group = 'core'
+text = '''Work effectively, alone and in teams, on complex technical problems.'''
+
+[[programme.outcomes]]
+id = 'PLO2'
+group = 'core'
+text = '''Communicate technical work clearly to specialist and general audiences.'''
+
+[[programme.outcomes]]
+id = 'PLO3'
+group = 'subject'
+text = '''Select and apply numerical methods, and analyse their accuracy and cost.'''
+
+[[programme.outcomes]]
+id = 'PLO4'
+group = 'subject'
+text = '''Design, implement and test reliable scientific software.'''
+
+[[programme.modules]]
+id = 'NM'
+title = 'Numerical Methods'
+credits = '15'
+term = 'Term 1'
+
+[[programme.modules]]
+id = 'SP'
+title = 'Scientific Programming'
+credits = '15'
+term = 'Term 1'
+
+[[programme.modules]]
+id = 'LA'
+title = 'Linear Algebra for Computing'
+credits = '30'
+term = 'Term 1'
+
+[[programme.modules]]
+id = 'DA'
+title = 'Data Analysis and Modelling'
+credits = '60'
+term = 'Term 2'
+
+[[programme.modules]]
+id = 'PROJ'
+title = 'MSc Project'
+credits = '60'
+term = 'Term 3'
+
+[module]
+id = 'NM'
+code = 'EX7001'
+level = '7'
+credits = '15'
+school = 'School of Mathematics'
+department = 'Department of Applied Mathematics'
+coordinators = 'Dr A. Example'
+term = 'Term 1'
+team = 'Dr A. Example and Dr B. Sample'
+programme_outcomes = 'PLO3 and PLO4'
+aims = '''
+To introduce the numerical methods behind everyday scientific computing,
+and the habits that make their results trustworthy: knowing how accurate an
+answer is, and testing the code that produces it.
+'''
+content = '''
+Solving nonlinear equations: bisection and Newton's method, their
+convergence and their failures. Interpolation: polynomials and their
+errors. Testing numerical code.
+'''
+assessment = '''
+A short report and the code behind it, applying the module's methods to a
+problem of your choice (invented example).
+'''
+
+[[module.outcomes]]
+id = 'MLO1'
+week = 'Week 1'
+text = '''Explain how standard numerical methods work, and when they fail.'''
+
+[[module.outcomes]]
+id = 'MLO2'
+week = 'Week 1'
+text = '''Implement and test numerical methods in Python, and measure their accuracy.'''
+
+# The module's days, sessions and 15-minute blocks.
+# A session's optional short_title heads its slides and notes (else its title).
+# A block's optional label is its line in the session's agenda and slide
+# footer (else its phase).
+
+[[module.days]]
+id = 'D1'
+week = 'Week 1'
+title = 'Roots'
+narrative = '''Solve f(x) = 0'''
+outcome = '''Find the roots of nonlinear equations reliably, and know how accurate they are'''
+
+[[module.days]]
+id = 'D2'
+week = 'Week 1'
+title = 'Interpolation'
+narrative = '''Fill in between data points'''
+outcome = '''Build interpolating polynomials and estimate their error'''
+
+[[module.sessions]]
+id = 'D1-L1'
+day = 'D1'
+format = 'Lecture'
+minutes = 60
+title = '''Root finding: bisection and Newton's method'''
+summary = '''Bracketing and bisection, its error bound, and Newton's method'''
+
+[[module.sessions]]
+id = 'D1-B1'
+day = 'D1'
+format = 'Lab'
+minutes = 120
+title = '''Implement and test a root finder'''
+summary = '''Write bisection and Newton's method in Python, test them, and compare their convergence'''
+
+[[module.sessions]]
+id = 'D2-L1'
+day = 'D2'
+format = 'Lecture'
+minutes = 60
+title = '''Polynomial interpolation and its error'''
+summary = '''Lagrange polynomials, the interpolation error, and why equally spaced points can fail'''
+
+[[module.sessions]]
+id = 'D2-B1'
+day = 'D2'
+format = 'Lab'
+minutes = 120
+title = '''Interpolate measured data'''
+summary = '''Interpolate a data set, estimate the error, and see the Runge phenomenon'''
+
+# D1-L1
+[[module.blocks]]
+session = 'D1-L1'
+type = 'Acquisition'
+phase = 'Engage'
+label = '''Why solve f(x) = 0?'''
+activity = '''Meet problems that come down to finding a root.'''
+evidence = '''Two root-finding problems from your own field.'''
+
+[[module.blocks]]
+session = 'D1-L1'
+type = 'Acquisition'
+phase = 'Explain'
+label = '''Bisection: halving a bracket'''
+activity = '''Follow the bisection method and its error bound.'''
+evidence = '''The error bound, in your notes.'''
+
+[[module.blocks]]
+session = 'D1-L1'
+type = 'Practice'
+phase = 'Apply'
+label = '''How many steps for a tolerance?'''
+activity = '''Work out how many bisection steps reach a given tolerance.'''
+evidence = '''A step count, checked with a neighbour.'''
+
+[[module.blocks]]
+session = 'D1-L1'
+type = 'Discussion'
+phase = 'Compare'
+label = '''Newton's method: faster, but riskier'''
+activity = '''Compare Newton's method with bisection, and find where it fails.'''
+evidence = '''Two cases where Newton's method fails.'''
+
+# D1-B1
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Practice'
+phase = 'Set up'
+label = '''Run the lab's Python file'''
+activity = '''Open the lab's Python file in VS Code and run its first cell.'''
+evidence = '''The file runs and plots f.'''
+
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Practice'
+phase = 'Implement'
+label = '''Write bisect(f, a, b, tol)'''
+activity = '''Complete the bisection function.'''
+evidence = '''A working bisect function.'''
+
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Practice'
+phase = 'Test'
+label = '''Test bisection on a known root'''
+activity = '''Test bisect on x^2 - 2, whose root is known.'''
+evidence = '''A passing test.'''
+
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Investigation'
+phase = 'Explore'
+label = '''Steps against tolerance'''
+activity = '''Count bisection steps for several tolerances; compare with the bound.'''
+evidence = '''A table of tolerances and step counts.'''
+
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Practice'
+phase = 'Implement'
+label = '''Write newton(f, df, x0, tol)'''
+activity = '''Complete Newton's method, with a limit on the number of steps.'''
+evidence = '''A working, tested newton function.'''
+
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Investigation'
+phase = 'Compare'
+label = '''Compare the two methods'''
+activity = '''Plot the error of both methods against the step number.'''
+evidence = '''A convergence plot, with a sentence on what it shows.'''
+
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Collaboration'
+phase = 'Review'
+label = '''Review a partner's tests'''
+activity = '''Swap tests with a partner and add a case they missed.'''
+evidence = '''One new test in each other's file.'''
+
+[[module.blocks]]
+session = 'D1-B1'
+type = 'Production'
+phase = 'Hand in'
+label = '''Commit your code and plot'''
+activity = '''Commit the finished file and its plot.'''
+evidence = '''A commit with the code, the tests and the plot.'''
+
+# D2-L1 (planned; no materials written yet)
+[[module.blocks]]
+session = 'D2-L1'
+type = 'Acquisition'
+phase = 'Engage'
+activity = '''See why we interpolate: tables, measurements and cheap models.'''
+evidence = '''An example of interpolation in your field.'''
+
+[[module.blocks]]
+session = 'D2-L1'
+type = 'Acquisition'
+phase = 'Explain'
+activity = '''Build the Lagrange form of the interpolating polynomial.'''
+evidence = '''The Lagrange basis for three points.'''
+
+[[module.blocks]]
+session = 'D2-L1'
+type = 'Practice'
+phase = 'Apply'
+activity = '''Interpolate three points by hand.'''
+evidence = '''A quadratic through three points.'''
+
+[[module.blocks]]
+session = 'D2-L1'
+type = 'Discussion'
+phase = 'Predict'
+activity = '''Predict what happens with more equally spaced points.'''
+evidence = '''A prediction, to test in the lab.'''
+
+# D2-B1 (planned; no materials written yet)
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Practice'
+phase = 'Set up'
+activity = '''Load the data set and plot it.'''
+evidence = '''A plot of the data.'''
+
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Practice'
+phase = 'Implement'
+activity = '''Write a function that evaluates the interpolating polynomial.'''
+evidence = '''A working interpolation function.'''
+
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Practice'
+phase = 'Test'
+activity = '''Test it on a polynomial it should reproduce exactly.'''
+evidence = '''A passing test.'''
+
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Investigation'
+phase = 'Explore'
+activity = '''Increase the number of equally spaced points; watch the error.'''
+evidence = '''An error plot showing the Runge phenomenon.'''
+
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Investigation'
+phase = 'Explore'
+activity = '''Repeat with Chebyshev points.'''
+evidence = '''The same plot with Chebyshev points.'''
+
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Collaboration'
+phase = 'Discuss'
+activity = '''Explain the difference to a partner.'''
+evidence = '''A shared explanation.'''
+
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Production'
+phase = 'Write up'
+activity = '''Write a short paragraph with your plots.'''
+evidence = '''A paragraph and two plots.'''
+
+[[module.blocks]]
+session = 'D2-B1'
+type = 'Production'
+phase = 'Hand in'
+activity = '''Commit your code, plots and paragraph.'''
+evidence = '''A commit with the code, plots and paragraph.'''

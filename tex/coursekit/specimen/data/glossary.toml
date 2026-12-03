@@ -1,0 +1,14 @@
+# The specimen's own glossary: a small example of the data format.
+# A course keeps its glossary in data/glossary.toml at its root.
+
+[steady-state]
+term = 'steady state'
+definition = 'A state in which nothing changes with time: every time derivative is zero.'
+
+[heat-flux]
+term = 'heat flux'
+definition = 'The rate of heat flow through a surface, per unit area.'
+
+[fouriers-law]
+term = "Fourier's law"
+definition = 'Heat flows down the temperature gradient, at a rate proportional to it: $q = -k\,\mathrm{d}T/\mathrm{d}x$.'

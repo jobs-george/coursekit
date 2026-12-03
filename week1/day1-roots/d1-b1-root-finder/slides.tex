@@ -1,0 +1,175 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{coursekit}
+\usepackage{course}
+
+\input{session}
+\sessiontitles{Lab}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{This session}
+  \blockagenda
+  \vfill
+  {\footnotesize\color{kitmuted}Each part of the session has one main kind of
+  learning. Its colour and name appear at the foot of every slide.}\par\smallskip
+  {\footnotesize\activitylegend}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q1}
+
+\begin{frame}[fragile]{Run the lab's Python file}
+  \begin{itemize}
+    \item Open \texttt{materials/roots.py} in VS Code: the finished code, which
+      the workbook's solutions show. Each \texttt{\# \%\%} line starts a cell.
+    \item Write your own version in \texttt{my\_roots.py}, cell by cell.
+    \item Try each exercise before reading its solution.
+  \end{itemize}
+  \begin{exercise}{first-cell}
+    Run the first cell. What does it print, and where does the graph cross
+    zero? Is $[1, 2]$ a bracket? Copy the cell into \texttt{my\_roots.py}.
+  \end{exercise}
+\begin{terminal}
+$ python roots.py
+\end{terminal}
+  {\small Run from a terminal, the whole file should end with
+  \texttt{all 6 tests pass} (workbook, section~1).}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q2}
+
+\begin{frame}{Write bisect(f, a, b, tol)}
+  \begin{exercise}{write-bisect}
+    Write \texttt{bisect(f, a, b, tol)}. It raises a \texttt{ValueError} if
+    $f(a)$ and $f(b)$ have the same sign, and returns the midpoints
+    $x_0, \dots, x_n$ as a list, stopping when $(b - a)/2 \le \varepsilon$.
+    Compare \texttt{bisect(f, 1.0, 2.0, 0.1)} with your hand calculation from
+    the lecture.
+  \end{exercise}
+  \begin{keypoint}
+    Return every midpoint, not only the last: you will plot them later.
+  \end{keypoint}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q3}
+
+\begin{frame}{Test bisection on a known root}
+  \definitionof{unit-test}
+  \begin{exercise}{test-bisect}
+    Write three tests: it finds $\sqrt{2}$ to within $10^{-10}$; it takes the
+    predicted number of steps for $\varepsilon = 10^{-6}$; it rejects $[2, 3]$.
+    Then break \texttt{bisect} on purpose, and check that a test fails.
+  \end{exercise}
+\end{frame}
+
+\begin{frame}{Testing numbers}
+  \begin{pitfall}[Never test floating-point results with ==]
+    The computed root is not exactly \texttt{math.sqrt(2)}. Test that the
+    error is within the tolerance the function promises.
+  \end{pitfall}
+  \begin{itemize}
+    \item A test is a function named \texttt{test\_\dots} that uses
+      \texttt{assert}.
+    \item The last cell of the file runs every test: copy it to yours.
+  \end{itemize}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q4}
+
+\begin{frame}{Steps against tolerance}
+  \begin{exercise}{steps-table}
+    For $\varepsilon = 10^{-2}, 10^{-4}, \dots, 10^{-12}$, count the halvings
+    that \texttt{bisect} takes on $[1, 2]$, and print them beside
+    $\log_2\bigl((b - a)/\varepsilon\bigr) - 1$. How are the two columns
+    related?
+  \end{exercise}
+  \begin{exercise}[optional]{tiny-tolerance}
+    Predict what \texttt{bisect(f, 1.0, 2.0, 1e-20)} does, then run it.
+  \end{exercise}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q5}
+
+\begin{frame}{Write newton(f, df, x0, tol)}
+  \begin{exercise}{write-newton}
+    Write \texttt{newton(f, df, x0, tol, max\_steps=50)}, returning the
+    iterates. Stop when $|x_{n+1} - x_n| \le \varepsilon$. Raise an error if
+    $f'(x_n) = 0$, or after \texttt{max\_steps} steps. Test it on three
+    cases: $\sqrt{2}$ from $x_0 = 1$; a flat tangent at $x_0 = 0$; and the
+    cycle of $x^3 - 2x + 2$ from $x_0 = 0$.
+  \end{exercise}
+  \begin{keypoint}
+    A failing method should fail loudly: an error, not a wrong number or an
+    endless loop.
+  \end{keypoint}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q6}
+
+\begin{frame}{Compare the two methods}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{exercise}{compare-plot}
+        Plot $e_n = |x_n - \sqrt{2}|$ against $n$ for both methods, on a log
+        scale, with the bisection bound. Save it as
+        \texttt{convergence.png}, and write one sentence on what it shows.
+      \end{exercise}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \includegraphics[width=\linewidth]{figures/convergence}
+    \end{column}
+  \end{columns}
+  \begin{exercise}[optional]{newton-far-start}
+    Start Newton's method at $x_0 = 100$. What changes?
+  \end{exercise}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q7}
+
+\begin{frame}{Review a partner's tests}
+  Swap files. Read their tests, not their functions. Does each test check a
+  known answer? Would it fail if the function were wrong?
+  \begin{exercise}{missing-case}
+    Add one test to your partner's file for a case that their tests miss,
+    and run it. If it fails, tell them; do not fix their function.
+  \end{exercise}
+  {\small Ideas: a root at an end of the bracket; a bracket given backwards;
+  a negative root.}
+\end{frame}
+
+% -------------------------------------------------------------------------
+\startblock{D1-B1-Q8}
+
+\begin{frame}[fragile]{Commit your code and plot}
+\begin{terminal}
+$ python my_roots.py
+$ git add my_roots.py convergence.png
+$ git commit -m "Add bisection and Newton's method, with tests"
+\end{terminal}
+  \begin{exercise}{commit}
+    Before you commit, run \texttt{git status}. Which files will the commit
+    include, and is anything there that should not be?
+  \end{exercise}
+\end{frame}
+
+\begin{frame}{Before you leave}
+  \begin{checkpoint}[before you leave]
+    Committed: \texttt{my\_roots.py}, with \texttt{bisect}, \texttt{newton}
+    and at least seven passing tests (one of them from your partner), and
+    \texttt{convergence.png}, with a sentence on what it shows.
+  \end{checkpoint}
+\end{frame}
+
+\furtherreading[sulimayers2003]
+
+\end{document}

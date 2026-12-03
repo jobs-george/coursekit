@@ -1,0 +1,358 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{course}
+
+\input{session}
+\sessiontitles{Lab workbook}
+
+\begin{document}
+\maketitle
+
+In this lab you turn this morning's two methods, bisection and Newton's
+method, into Python functions. You test them on a problem whose answer you
+know, measure how fast each one converges, and leave with a tested file and a
+convergence plot, committed to your repository. Each exercise is followed by
+its solution: try it first, then compare.
+
+\blockagenda
+
+{\footnotesize\color{kitmuted}Learning types:} {\footnotesize\activitylegend}
+
+% -------------------------------------------------------------------------
+\section{Run the lab's Python file}
+\startblock{D1-B1-Q1}
+
+The lab's Python file, \lstinline{materials/roots.py}, is the finished
+version of today's code: the solutions below show parts of it. Open it in
+VS Code. Each \texttt{\# \%\%} line starts a cell, which you can run on its
+own with \emph{Run Cell} and then explore in the interactive window.
+
+Your own work goes in a new file, \lstinline{my_roots.py}, in the same
+folder. Build it up cell by cell as you work through the blocks, and look at
+\lstinline{roots.py} only to compare once you have tried. The first cell
+(Listing~\ref{lst:problem}) sets up the test problem for the whole lab:
+$f(x) = x^2 - 2$, whose \term{root} $\sqrt{2}$ we know, so that we can measure
+the error \sym{error} of every approximation \sym{iterate}.
+
+\codefile[language=Python, linerange={5-28}, label=lst:problem]{materials/roots.py}
+
+\begin{exercise}{first-cell}
+  Run the first cell of \lstinline{roots.py}. What does it print, and where
+  does the graph cross zero? Is $[1, 2]$ a \term{bracket}? Then copy the cell
+  into \lstinline{my_roots.py} and run it there.
+\end{exercise}
+\begin{solution}{first-cell}
+  It prints \lstinline{f(1) = -1.0, f(2) = 2.0}, and the graph crosses zero
+  near $x = 1.41$. Since $f$ is continuous and changes sign, $[1, 2]$ is a
+  bracket: it holds a root. If the cell fails with
+  \lstinline{ModuleNotFoundError}, NumPy or matplotlib is missing from the
+  Python environment that VS Code is using; choose the course's environment
+  with \emph{Python: Select Interpreter}.
+\end{solution}
+
+Run the whole file once from a terminal too, in the folder that holds it.
+It runs every cell in turn, saves a plot, and ends by running the tests; your
+output should match this:
+
+\begin{terminal}
+$ python roots.py
+f(1) = -1.0, f(2) = 2.0
+tolerance  steps  log2((b - a)/tol) - 1
+    1e-02      6      5.64
+    1e-04     13     12.29
+    1e-06     19     18.93
+    1e-08     26     25.58
+    1e-10     33     32.22
+    1e-12     39     38.86
+bisection: 39 steps, x = 1.414213562372424, error 6.7e-13
+Newton   :  6 steps, x = 1.414213562373095, error 2.2e-16
+saved convergence.png
+all 6 tests pass
+\end{terminal}
+
+% -------------------------------------------------------------------------
+\section{Write bisect(f, a, b, tol)}
+\startblock{D1-B1-Q2}
+
+Bisection is Algorithm~\ref{D1-L1/alg:bisection} in D1-L1. As a function, it
+takes $f$, the ends $a$ and $b$ of a bracket, and a tolerance
+\sym{tolerance}, and stops at the first midpoint $x_n$ whose error bound,
+Equation~\eqref{D1-L1/eq:bisection-bound} in D1-L1, is no more than
+$\varepsilon$. It returns the list of all its midpoints, not only the last
+one, so that you can study how they converge.
+
+\begin{exercise}{write-bisect}
+  In a new cell of \lstinline{my_roots.py}, write \lstinline{bisect(f, a, b, tol)}.
+  It should:
+  \begin{itemize}
+    \item raise a \lstinline{ValueError} if $f(a)$ and $f(b)$ have the same
+      sign;
+    \item return the midpoints $x_0, x_1, \dots, x_n$ as a list, stopping
+      when $(b - a)/2 \le \varepsilon$ for the current bracket.
+  \end{itemize}
+  Call it as \lstinline{bisect(f, 1.0, 2.0, 0.1)}, and compare the result with
+  your hand calculation in Exercise~\ref{D1-L1/ex:bisect-by-hand} of D1-L1.
+\end{exercise}
+\begin{solution}{write-bisect}
+  Listing~\ref{lst:bisect} is one answer. The call returns
+  \lstinline{[1.5, 1.25, 1.375, 1.4375]}: the first three midpoints match the
+  hand calculation, and the fourth, $x_3$, is the first whose bound,
+  $1/2^4 = 0.0625$, is within $0.1$.
+
+  \codefile[language=Python, linerange={32-52}, label=lst:bisect]{materials/roots.py}
+
+  Three details are worth copying:
+  \begin{itemize}
+    \item It compares signs (\lstinline{np.sign}) rather than testing
+      \lstinline{f(a) * f(x) < 0}. The product of two very small values can
+      round to zero, and lose the sign.
+    \item It keeps \lstinline{fa}, the value at the left end, so that each
+      step evaluates $f$ only once.
+    \item Line~46 also stops when the midpoint equals an end, which happens
+      when no floating-point number lies between them. Without that test,
+      a tolerance below the spacing of the numbers would loop for ever (see
+      Exercise~\ref{ex:tiny-tolerance}).
+  \end{itemize}
+\end{solution}
+
+% -------------------------------------------------------------------------
+\section{Test bisection on a known root}
+\startblock{D1-B1-Q3}
+
+A function that runs without an error can still be wrong. Test it on a
+problem whose answer you know.
+
+\definitionof{unit-test}
+
+In Python, a test is a function whose name starts with \lstinline{test_}. It
+uses \lstinline{assert} to state what must be true, and does nothing if all
+is well. The last cell of \lstinline{roots.py} (Listing~\ref{lst:run-tests})
+finds every such function in the file and runs it, so running the file runs
+its tests. Copy that cell to the end of your own file.
+
+\codefile[language=Python, linerange={148-152}, label=lst:run-tests]{materials/roots.py}
+
+\begin{exercise}{test-bisect}
+  Write three tests for your \lstinline{bisect}:
+  \begin{enumerate}
+    \item it finds $\sqrt{2}$ to within $10^{-10}$;
+    \item on $[1, 2]$ with $\varepsilon = 10^{-6}$, it takes the number of
+      halvings that Equation~\eqref{D1-L1/eq:bisection-steps} in D1-L1
+      predicts;
+    \item it raises a \lstinline{ValueError} on $[2, 3]$, where $f$ does not
+      change sign.
+  \end{enumerate}
+  Run them. Then break your \lstinline{bisect} on purpose (swap
+  \lstinline{a} and \lstinline{b} in the update, say) and check that a test
+  fails.
+\end{exercise}
+\begin{solution}{test-bisect}
+  \codefile[language=Python, linerange={56-72}, label=lst:bisect-tests]{materials/roots.py}
+  The second test checks the step count against
+  $\lceil \log_2 10^6 - 1 \rceil = 19$, so it would catch a function that
+  stopped one step early or late, even though its answer would still be
+  close. The third checks that the function refuses bad input instead of
+  returning a wrong answer quietly.
+\end{solution}
+
+\begin{pitfall}[Never test floating-point results with ==]
+  The computed root is not exactly \lstinline{math.sqrt(2)}, and need not be.
+  Test that the error is within the tolerance the function promises, as in
+  Listing~\ref{lst:bisect-tests}, line~58.
+\end{pitfall}
+
+% -------------------------------------------------------------------------
+\section{Steps against tolerance}
+\startblock{D1-B1-Q4}
+
+Equation~\eqref{D1-L1/eq:bisection-steps} in D1-L1 predicts how many steps
+bisection needs. Now count them.
+
+\begin{exercise}{steps-table}
+  For $\varepsilon = 10^{-2}, 10^{-4}, \dots, 10^{-12}$, count the halvings
+  (\lstinline{len(midpoints) - 1}) that \lstinline{bisect} takes on $[1, 2]$,
+  and print them in a table beside $\log_2\bigl((b - a)/\varepsilon\bigr) - 1$.
+  How are the two columns related? How many steps does each factor of $100$
+  in the tolerance cost?
+\end{exercise}
+\begin{solution}{steps-table}
+  \codefile[language=Python, linerange={76-79}, label=lst:steps]{materials/roots.py}
+  The counts are $6$, $13$, $19$, $26$, $33$ and $39$ (the terminal output in
+  the first section). Each is the predicted value rounded up to a whole
+  number: the bound is a sharp prediction of the cost. Each factor of $100$
+  costs $\log_2 100 \approx 6.6$ steps, so $6$ or $7$: about $3.3$ steps for
+  each decimal digit.
+\end{solution}
+
+\begin{exercise}[optional]{tiny-tolerance}
+  Predict what \lstinline{bisect(f, 1.0, 2.0, 1e-20)} does, then run it. How
+  many halvings does it take, and how close is the answer to $\sqrt{2}$?
+\end{exercise}
+\begin{solution}{tiny-tolerance}
+  The formula predicts $66$ halvings, but the call returns after $52$, with
+  an error of about \num{2e-16}. By then the ends of the bracket are
+  neighbouring floating-point numbers, so the midpoint rounds to one of them,
+  and line~46 of Listing~\ref{lst:bisect} stops the loop. This is
+  Exercise~\ref{D1-L1/ex:floating-point-limit} of D1-L1, seen in practice.
+\end{solution}
+
+% -------------------------------------------------------------------------
+\section{Write newton(f, df, x0, tol)}
+\startblock{D1-B1-Q5}
+
+Newton's method, Equation~\eqref{D1-L1/eq:newton} in D1-L1, needs the
+derivative as well: \lstinline{df} in the first cell. It has no bracket, so it
+stops when a step is small, $|x_{n+1} - x_n| \le \varepsilon$, and it must
+protect itself against the failures from the lecture.
+
+\begin{exercise}{write-newton}
+  Write \lstinline{newton(f, df, x0, tol, max_steps=50)}, returning the
+  iterates $x_0, x_1, \dots$ as a list. It should raise a
+  \lstinline{ZeroDivisionError} if $f'(x_n) = 0$, and a
+  \lstinline{RuntimeError} if it has not converged after
+  \lstinline{max_steps} steps. Then write three tests: it finds $\sqrt{2}$
+  from $x_0 = 1$ to within $10^{-12}$ in at most six steps; it reports a
+  flat tangent from $x_0 = 0$; and it gives up on
+  $f(x) = x^3 - 2x + 2$ from $x_0 = 0$, where the iterates cycle.
+\end{exercise}
+\begin{solution}{write-newton}
+  \codefile[language=Python, linerange={83-99}, label=lst:newton]{materials/roots.py}
+  \codefile[language=Python, linerange={103-123}, label=lst:newton-tests]{materials/roots.py}
+  The two failure tests check that the function fails \emph{loudly}. Without
+  the limit on the number of steps, the cycle in the last test would never
+  end; without the check on line~93, a flat tangent would give a
+  \lstinline{ZeroDivisionError} with a less helpful message, or with NumPy
+  numbers an infinite result and no error at all.
+\end{solution}
+
+\begin{keypoint}
+  Near a simple root, the last step, $|x_{n+1} - x_n|$, is a good estimate of
+  the error of $x_n$, and $x_{n+1}$ is much better still. That is why
+  stopping on the step size works for Newton's method, though it is not a
+  guarantee.
+\end{keypoint}
+
+% -------------------------------------------------------------------------
+\section{Compare the two methods}
+\startblock{D1-B1-Q6}
+
+You now have both methods, and every iterate of each. Plot their errors.
+
+\begin{exercise}{compare-plot}
+  Run both methods on $f(x) = x^2 - 2$ with $\varepsilon = 10^{-12}$:
+  bisection on $[1, 2]$, Newton's method from $x_0 = 1$. Plot the error
+  $e_n = |x_n - \sqrt{2}|$ of each against the step number \sym{step}, on a
+  logarithmic scale, with the bisection bound
+  $(b - a)/2^{n+1}$. Save the plot as \lstinline{convergence.png}, and write
+  one sentence, as a comment below the cell, on what it shows.
+\end{exercise}
+\begin{solution}{compare-plot}
+  \codefile[language=Python, linerange={127-146}, label=lst:compare]{materials/roots.py}
+  The plot is Figure~\ref{fig:convergence}. One sentence: \emph{bisection's
+  error stays under its bound, which halves at every step, a straight line on
+  a log scale; Newton's error falls ever more steeply, reaching rounding
+  level in five steps where bisection needs $39$ to reach $10^{-12}$.}
+
+  \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\linewidth]{figures/convergence}
+    \caption{The error of bisection and of Newton's method against the step
+      number, for $f(x) = x^2 - 2$: the plot that
+      Listing~\ref{lst:compare} saves.}
+    \label{fig:convergence}
+  \end{figure}
+
+  Three details: the bisection error zig-zags, because only its bound is sure
+  to halve; Newton's error at step $5$ is exactly zero, so it is left off the
+  log scale (line~137); and its error of \num{2.2e-16} at step $6$ is
+  rounding, one unit in the last place of $\sqrt{2}$.
+\end{solution}
+
+\begin{exercise}[optional]{newton-far-start}
+  Start Newton's method at $x_0 = 100$ instead. How many steps does it take
+  now, and what does the error curve look like?
+\end{exercise}
+\begin{solution}{newton-far-start}
+  Eleven steps. Far from the root,
+  $x_{n+1} = \tfrac{1}{2}(x_n + 2/x_n) \approx x_n/2$, so the first five or
+  so steps only halve $x_n$ (linear convergence, like bisection). Once
+  $x_n$ is close to $\sqrt{2}$, the \term{order-of-convergence} becomes two
+  and the last steps finish the job. The quadratic rate is a statement about
+  the end of the run, not the start; Süli and Mayers~\cite{sulimayers2003}
+  make \emph{close enough} precise.
+\end{solution}
+
+% -------------------------------------------------------------------------
+\section{Review a partner's tests}
+\startblock{D1-B1-Q7}
+
+Swap files with a partner. Read their tests, not their functions. For each
+test, ask: does it check a known answer, and would it fail if the function
+were wrong?
+
+\begin{exercise}{missing-case}
+  Add one test to your partner's file for a case that their tests miss, and
+  run it. If it fails, tell them; do not fix their function for them.
+\end{exercise}
+\begin{solution}{missing-case}
+  Cases that are often missed, each of which the lab's functions pass:
+\begin{code}[language=Python]
+def test_bisect_root_at_an_end():
+    # f(a) = 0: the bracket must close in on a, not run away from it
+    assert abs(bisect(lambda x: x - 1, 1.0, 2.0, 1e-8)[-1] - 1.0) <= 1e-8
+
+
+def test_bisect_bracket_given_backwards():
+    assert abs(bisect(f, 2.0, 1.0, 1e-8)[-1] - ROOT) <= 1e-8
+
+
+def test_bisect_ends_with_a_tiny_tolerance():
+    assert abs(bisect(f, 1.0, 2.0, 1e-20)[-1] - ROOT) <= 1e-15
+
+
+def test_newton_finds_the_negative_root():
+    assert abs(newton(f, df, -1.0, 1e-12)[-1] + ROOT) <= 1e-12
+\end{code}
+  A test that fails is a finding, not a mistake: it is what the review is
+  for.
+\end{solution}
+
+% -------------------------------------------------------------------------
+\section{Commit your code and plot}
+\startblock{D1-B1-Q8}
+
+Run your file once more, from the top, as a script. It should end with
+\lstinline{all N tests pass}, with your partner's test among them. Then commit
+the file and its plot:
+
+\begin{terminal}
+$ python my_roots.py
+$ git add my_roots.py convergence.png
+$ git commit -m "Add bisection and Newton's method, with tests"
+\end{terminal}
+
+\begin{exercise}{commit}
+  Before you commit, run \lstinline{git status}. Which files will the commit
+  include, and is anything there that should not be?
+\end{exercise}
+\begin{solution}{commit}
+  Only \lstinline{my_roots.py} and \lstinline{convergence.png} should be
+  staged. Leave out anything generated that can be remade, such as the
+  \lstinline{__pycache__} folder: add it to \lstinline{.gitignore}. The plot
+  is committed here because it is part of today's evidence.
+\end{solution}
+
+\begin{checkpoint}[before you leave]
+  Committed: \lstinline{my_roots.py}, with \lstinline{bisect},
+  \lstinline{newton} and at least seven passing tests (one of them from your
+  partner), and \lstinline{convergence.png}, with a sentence on what it
+  shows.
+\end{checkpoint}
+
+\printkeyequations
+\printexercises
+\printglossary
+\printnotation
+
+\furtherreading
+
+\end{document}

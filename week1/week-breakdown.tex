@@ -1,0 +1,35 @@
+% Week 1, session by session: a handout. Every 15-minute block of every
+% session, with its learning type, what you do and what you will have, a
+% landscape page per day. Printed from data/course.toml, the source of truth
+% for the blocks; the handbook refers to it.
+\documentclass[11pt,a4paper]{article}
+\usepackage{course}
+\geometry{landscape, hmargin=12mm, vmargin=8mm}
+
+\begin{document}
+
+{\LARGE\bfseries Week~1, session by session\par}
+\smallskip
+{\large \thismoduletitle\par}
+{\color{kitmuted}\kitget{programme/name}\par}
+
+\bigskip
+This handout shows every session of Week~1 in detail, a page for each day.
+Each session is planned in 15-minute blocks. For each block you can see when
+it happens within the session, its main kind of learning, its phase, what you
+do, and (after the arrow) what you will have at the end of it. The coloured
+bar at the top of each day shows that day's mix of kinds of learning.
+
+The kinds of learning are the six types of the ABC learning design:
+
+\smallskip
+\printactivitytypes
+
+\bigskip
+{\sffamily\bfseries The mix over the whole week}\par
+\smallskip
+\printlearningmix{Week 1}
+
+\printweekbreakdown{Week 1}
+
+\end{document}
